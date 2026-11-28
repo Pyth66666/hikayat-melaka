@@ -52,10 +52,12 @@ export function createHero() {
   const arc = new THREE.Mesh(new THREE.RingGeometry(.9, 1.6, 24, 1, -1.2, 2.4), new THREE.MeshBasicMaterial({ color: 0xff4a3a, side: THREE.DoubleSide, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
   arc.rotation.x = -Math.PI / 2; arc.position.set(0, 1.2, 0); root.add(arc);
 
-  let walk = 0, atk = 0, speed = 0;
+  let walk = 0, atk = 0, speed = 0, kind = 0, kneel = false;
   return {
-    root, halo,
-    attack() { if (atk <= 0) { atk = .5; return true; } return false; },
+    root, halo, fx: [halo, beam, beamCore, arc],
+    attack(k = 0) { if (atk <= 0) { atk = .5; kind = k; return true; } return false; },
+    set kneeling(v) { kneel = v; },
+    get kind() { return kind; },
     get attacking() { return atk > 0; },
     update(dt, vel, t) {
       speed += (Math.min(1, vel) - speed) * Math.min(1, dt * 10);
@@ -67,12 +69,15 @@ export function createHero() {
       body.rotation.z = Math.sin(walk) * .03 * speed;
       halo.rotation.z = t * 1.2; halo.position.y = 2.72 + Math.sin(t * 2.4) * .03;
       if (atk > 0) { atk -= dt; const k = 1 - atk / .5;
-        armR.rotation.x = -2.3 + Math.sin(k * 3.1) * 1.8; armR.rotation.z = -.3;
-        body.rotation.y = Math.sin(k * 3.14) * -.5;
-        beamMat.opacity = Math.sin(k * 3.14) * .75; beamCore.material.opacity = Math.sin(k * 3.14); beamLight.intensity = Math.sin(k * 3.14) * 28;
+        const e = Math.sin(k * 3.14);
+        if (kind === 0) { armL.rotation.x = armR.rotation.x = -1.7 * e; armL.rotation.z = .35 * e; armR.rotation.z = -.35 * e; legL.rotation.x = .45 * e; legR.rotation.x = -.45 * e; body.position.y = -.12 * e; }          // tangkis: crossed block, low stance
+        else if (kind === 1) { armR.rotation.x = -1.65 * e; armL.rotation.x = .7 * e; body.rotation.y = -.55 * e; legL.rotation.x = .5 * e; legR.rotation.x = -.5 * e; }                                           // pukulan: straight strike
+        else { legR.rotation.x = -1.55 * e; legL.rotation.x = .15 * e; armL.rotation.z = .9 * e; armR.rotation.z = -.9 * e; armL.rotation.x = armR.rotation.x = -.2 * e; body.rotation.x = -.18 * e; }          // sepak: high front kick
+        beamMat.opacity = Math.sin(k * 3.14) * (kind === 0 ? .75 : .35); beamCore.material.opacity = Math.sin(k * 3.14); beamLight.intensity = Math.sin(k * 3.14) * 28;
         beam.scale.set(1 + Math.sin(k * 3.14) * .5, 1, 1 + Math.sin(k * 3.14) * .5); beamCore.scale.copy(beam.scale);
         arc.material.opacity = Math.sin(k * 3.14) * .9; arc.rotation.z = -1.4 + k * 2.8; arc.scale.setScalar(1 + k * .8);
-      } else { armR.rotation.z = 0; body.rotation.y = 0; beamMat.opacity = beamCore.material.opacity = arc.material.opacity = 0; beamLight.intensity = 0 }
+      } else { armR.rotation.z = 0; armL.rotation.z = 0; body.rotation.y = 0; body.rotation.x = 0; beamMat.opacity = beamCore.material.opacity = arc.material.opacity = 0; beamLight.intensity = 0 }
+      if (kneel) { body.position.y = -.55; legL.rotation.x = legR.rotation.x = -1.4; armL.rotation.x = armR.rotation.x = -.45; }
     }
   };
 }

@@ -1,0 +1,33 @@
+// One small quest-state object, saved to localStorage so a refresh keeps progress.
+const KEY = 'hikayat-melaka-save-v1';
+const fresh = () => ({
+  step: 0, area: 'kampung', items: [], words: [], legends: [], secrets: [], customs: [],
+  flags: {}, elapsed: 0, practice: 0, fireflies: 0, version: 1
+});
+export const S = fresh();
+
+export function hasSave() { try { return !!localStorage.getItem(KEY); } catch (e) { return false; } }
+export function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* private mode: play on without saving */ } }
+export function load() {
+  try { const raw = JSON.parse(localStorage.getItem(KEY) || 'null'); if (!raw) return false; Object.assign(S, fresh(), raw); return true; }
+  catch (e) { return false; }
+}
+export function resetState() { Object.assign(S, fresh()); try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ } }
+
+export const has = i => S.items.includes(i);
+export const give = i => { if (!has(i)) S.items.push(i); save(); };
+export const take = i => { S.items = S.items.filter(x => x !== i); save(); };
+export const addTo = (list, v) => { if (!S[list].includes(v)) { S[list].push(v); save(); return true; } return false; };
+export const flag = (k, v = true) => { S.flags[k] = v; save(); };
+export const setStep = n => { if (n > S.step) { S.step = n; save(); } };
+
+// does a conversation / line condition hold?  when = { step:[min,max], has:[..], not:[..], flag:'x', notflag:'y' }
+export function ok(when) {
+  if (!when) return true;
+  if (when.step && (S.step < when.step[0] || S.step > when.step[1])) return false;
+  if (when.has && !when.has.every(has)) return false;
+  if (when.not && when.not.some(has)) return false;
+  if (when.flag && !S.flags[when.flag]) return false;
+  if (when.notflag && S.flags[when.notflag]) return false;
+  return true;
+}

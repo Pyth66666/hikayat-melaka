@@ -5,3 +5,4 @@ frames/
 .claude/
 node_modules/
 shots/before_game/
+*.log

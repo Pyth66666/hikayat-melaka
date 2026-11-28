@@ -5,7 +5,7 @@ import * as THREE from './lib/three.module.js';
 //  2. masked -> rtMask  (hero, halo, fireflies, flames, attack fx; drawn raw, no glyphs)
 //  3. bright-pass + separable blur at 1/2 and 1/4 res -> bloom
 //  4. composite: dim real picture + sparse thin glyphs on mid/bright cells + raw masked objects + bloom
-const RAMP = " .,:;ics*";
+const RAMP = " -:;ics*";
 const VERT = `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }`;
 const fsMat = (frag, uniforms) => new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: frag, depthTest: false, depthWrite: false });
 
@@ -16,7 +16,7 @@ export function createAscii(canvas, cell = { w: 6, h: 10 }) {
   const hasHalf = !!(gl.getExtension('EXT_color_buffer_half_float') || gl.getExtension('EXT_color_buffer_float'));
   const type = hasHalf ? THREE.HalfFloatType : THREE.UnsignedByteType;
   const mk = (depth) => new THREE.WebGLRenderTarget(4, 4, { type, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter, generateMipmaps: false, depthBuffer: depth });
-  const rtScene = mk(true), rtMask = mk(true), b0 = mk(false), b1 = mk(false), q0 = mk(false), q1 = mk(false);
+  const rtScene = mk(true), rtMask = mk(true), rtGlow = mk(true), b0 = mk(false), b1 = mk(false), q0 = mk(false), q1 = mk(false);
 
   // thin glyph atlas, white on black
   const ac = document.createElement('canvas');
@@ -28,11 +28,11 @@ export function createAscii(canvas, cell = { w: 6, h: 10 }) {
   const atlas = new THREE.CanvasTexture(ac); atlas.minFilter = atlas.magFilter = THREE.LinearFilter; atlas.generateMipmaps = false;
 
   // ---- passes ----
-  const bright = fsMat(`precision highp float; varying vec2 vUv; uniform sampler2D tScene,tMask; uniform vec2 uTexel; uniform float uThr;
-    vec3 src(vec2 uv){ vec3 c=texture2D(tScene,uv).rgb; vec4 m=texture2D(tMask,uv); return c*(1.-m.a)+m.rgb; }
+  const bright = fsMat(`precision highp float; varying vec2 vUv; uniform sampler2D tScene,tMask,tGlow; uniform vec2 uTexel; uniform float uThr;
+    vec3 src(vec2 uv){ vec3 c=texture2D(tScene,uv).rgb; vec4 m=texture2D(tMask,uv); vec4 g=texture2D(tGlow,uv); return c*(1.-m.a)+g.rgb*1.6; }
     void main(){ vec3 c=(src(vUv+uTexel*vec2(-.5,-.5))+src(vUv+uTexel*vec2(.5,-.5))+src(vUv+uTexel*vec2(-.5,.5))+src(vUv+uTexel*vec2(.5,.5)))*.25;
       float l=dot(c,vec3(.299,.587,.114)); gl_FragColor=vec4(c*max(l-uThr,0.)/max(l,1e-3),1.); }`,
-    { tScene: { value: null }, tMask: { value: null }, uTexel: { value: new THREE.Vector2() }, uThr: { value: .5 } });
+    { tScene: { value: null }, tMask: { value: null }, tGlow: { value: null }, uTexel: { value: new THREE.Vector2() }, uThr: { value: .5 } });
   const blur = fsMat(`precision highp float; varying vec2 vUv; uniform sampler2D t; uniform vec2 uDir;
     void main(){ vec3 s=texture2D(t,vUv).rgb*.2270;
       s+=(texture2D(t,vUv+uDir).rgb+texture2D(t,vUv-uDir).rgb)*.1946; s+=(texture2D(t,vUv+uDir*2.).rgb+texture2D(t,vUv-uDir*2.).rgb)*.1216;
@@ -52,8 +52,8 @@ export function createAscii(canvas, cell = { w: 6, h: 10 }) {
       vec3 cs=(texture2D(tScene,cuv+vec2(-o.x,-o.y)).rgb+texture2D(tScene,cuv+vec2(o.x,-o.y)).rgb+texture2D(tScene,cuv+vec2(-o.x,o.y)).rgb+texture2D(tScene,cuv+vec2(o.x,o.y)).rgb)*.25;
       float ma=(texture2D(tMask,cuv+vec2(-o.x,-o.y)).a+texture2D(tMask,cuv+vec2(o.x,-o.y)).a+texture2D(tMask,cuv+vec2(-o.x,o.y)).a+texture2D(tMask,cuv+vec2(o.x,o.y)).a)*.25;
       vec3 c=tm(cs); float lum=dot(aces(cs*uExposure),vec3(.299,.587,.114));   // gate/ramp on pre-gamma luminance so dark grass really is empty
-      float on=smoothstep(uCut,uCut+.03,lum)*(1.-smoothstep(.03,.30,ma));      // no glyph in dark cells or over masked objects
-      float l=clamp((lum-uCut)/(1.-uCut),0.,1.);
+      float on=smoothstep(uCut,uCut+.23,lum)*step(uCut,lum)*(1.-smoothstep(.03,.30,ma));      // no glyph in dark cells or over masked objects
+      float l=clamp((lum-uCut)/(1.-uCut),0.,1.);   // 0 at the cut
       float idx=1.+floor(pow(l,.75)*(uN-2.)+.5);                                // 1..N-1 (never the blank)
       vec2 loc=fract(px/uCell);
       float g=texture2D(tAtlas,vec2((idx+loc.x)/uN,loc.y)).r*on;
@@ -68,7 +68,7 @@ export function createAscii(canvas, cell = { w: 6, h: 10 }) {
       gl_FragColor=vec4(col,1.); }`,
     { tScene: { value: rtScene.texture }, tMask: { value: rtMask.texture }, tAtlas: { value: atlas }, tBloomH: { value: b0.texture }, tBloomQ: { value: q0.texture },
       uCell: { value: new THREE.Vector2(cell.w, cell.h) }, uRes: { value: new THREE.Vector2(1, 1) }, uN: { value: RAMP.length },
-      uMix: { value: .28 }, uCut: { value: .06 }, uFade: { value: 0 }, uBloom: { value: 1.0 }, uExposure: { value: 1.35 }, uGlyph: { value: 1.45 } });
+      uMix: { value: .28 }, uCut: { value: .12 }, uFade: { value: 0 }, uBloom: { value: 1.0 }, uExposure: { value: 1.35 }, uGlyph: { value: 1.45 } });
 
   // tuning from the URL, e.g. ?mix=0.4&cut=0.1&bloom=1.5
   const qs = new URLSearchParams(location.search);
@@ -86,7 +86,7 @@ export function createAscii(canvas, cell = { w: 6, h: 10 }) {
     renderer.setSize(W, H, false);
     comp.uniforms.uRes.value.set(W, H);
     const sw = Math.max(2, Math.round(W * scale)), sh = Math.max(2, Math.round(H * scale));
-    rtScene.setSize(sw, sh); rtMask.setSize(sw, sh);
+    rtScene.setSize(sw, sh); rtMask.setSize(sw, sh); rtGlow.setSize(sw >> 1, sh >> 1);
     b0.setSize(sw >> 1, sh >> 1); b1.setSize(sw >> 1, sh >> 1); q0.setSize(sw >> 2, sh >> 2); q1.setSize(sw >> 2, sh >> 2);
   }
   addEventListener('resize', resize); resize();
@@ -94,7 +94,7 @@ export function createAscii(canvas, cell = { w: 6, h: 10 }) {
 
   // ---- ASCII mask: only objects flagged userData.mask are drawn in rtMask ----
   let renderables = [], scanN = 0;
-  const collect = scene => { renderables = []; scene.traverse(o => { if (o.isMesh || o.isPoints || o.isLine || o.isSprite) renderables.push(o); }); };
+  const collect = scene => { renderables = []; scene.traverseVisible(o => { if (o.isMesh || o.isPoints || o.isLine || o.isSprite) renderables.push(o); }); };
   function maskPass(scene, camera) {
     if (!renderables.length || ++scanN % 180 === 0) collect(scene);
     const hidden = [];
@@ -103,12 +103,21 @@ export function createAscii(canvas, cell = { w: 6, h: 10 }) {
     renderer.setClearColor(0x000000, 0);
     renderer.setRenderTarget(rtMask); renderer.clear(); renderer.render(scene, camera);
     renderer.setClearColor(0x000000, 1); renderer.shadowMap.autoUpdate = prevAuto;
+    // glow pass: only objects flagged userData.glow (halo, flames, fireflies, attack fx) -> bloom source
+    const hid2 = [];
+    for (const o of renderables) if (o.userData.mask && !o.userData.glow && o.visible) { o.visible = false; hid2.push(o); }
+    for (const o of hidden) { /* stay hidden */ }
+    renderer.setClearColor(0x000000, 0);
+    renderer.setRenderTarget(rtGlow); renderer.clear(); renderer.render(scene, camera);
+    renderer.setClearColor(0x000000, 1); renderer.shadowMap.autoUpdate = prevAuto;
+    for (const o of hid2) o.visible = true;
     for (const o of hidden) o.visible = true;
   }
 
   return {
     renderer, THREE, params: comp.uniforms, bright,
     mask(obj) { obj.traverse(o => { o.userData.mask = true; }); renderables = []; },
+    glow(obj) { obj.traverse(o => { o.userData.mask = true; o.userData.glow = true; }); renderables = []; },
     render(scene, camera, t, fade = 0) {
       comp.uniforms.uFade.value = fade;
       const now = performance.now(), dt = now - lastT; lastT = now; ema += (Math.min(dt, 100) - ema) * .05;
@@ -118,7 +127,7 @@ export function createAscii(canvas, cell = { w: 6, h: 10 }) {
       renderer.setRenderTarget(rtScene); renderer.render(scene, camera);
       maskPass(scene, camera);
       // bloom chain
-      bright.uniforms.tScene.value = rtScene.texture; bright.uniforms.tMask.value = rtMask.texture;
+      bright.uniforms.tScene.value = rtScene.texture; bright.uniforms.tMask.value = rtMask.texture; bright.uniforms.tGlow.value = rtGlow.texture;
       bright.uniforms.uTexel.value.set(1 / rtScene.width, 1 / rtScene.height);
       pass(bright, b0);
       blur.uniforms.t.value = b0.texture; blur.uniforms.uDir.value.set(1.4 / b0.width, 0); pass(blur, b1);
@@ -128,6 +137,7 @@ export function createAscii(canvas, cell = { w: 6, h: 10 }) {
       blur.uniforms.t.value = q1.texture; blur.uniforms.uDir.value.set(0, 1.6 / q0.height); pass(blur, q0);
       pass(comp, null);
     },
+    rescan() { renderables = []; },
     get scale() { return scale; },
     aspect() { return innerWidth / innerHeight; }
   };

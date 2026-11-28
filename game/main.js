@@ -10,7 +10,7 @@ const cam = new THREE.PerspectiveCamera(48, A.aspect(), .1, 500);
 addEventListener('resize', () => { cam.aspect = A.aspect(); cam.updateProjectionMatrix() });
 const W = buildWorld(scene);
 const hero = createHero(); scene.add(hero.root);
-A.mask(hero.root); W.maskables.forEach(o => A.mask(o));   // hero, halo, attack fx, fireflies and flames skip the ASCII filter
+A.mask(hero.root); hero.fx.forEach(o => A.glow(o)); W.maskables.forEach(o => A.glow(o));   // hero body is masked but does NOT bloom; halo, fx, flames, fireflies do   // hero, halo, attack fx, fireflies and flames skip the ASCII filter
 const $ = id => document.getElementById(id), hud = $('hud'), dlg = $('dlg'), fadeEl = $('fade');
 
 // ---- state ----
@@ -93,18 +93,19 @@ function camera(dt) {
   const k = Math.min(1, dt * 4);
   const I = W.INTERIOR, ax = inside ? I.x : 0;          // anchor: the .9 follow factor is relative to the scene we are in
   const fx = ax + (P.x - ax) * .9;
-  const dist = inside ? 6.2 : 10.5, height = inside ? 3.4 : 5.4;
-  const target = new THREE.Vector3(fx, P.y + (inside ? 1.1 : 2.6), P.z - (inside ? 1.2 : 3.5));
+  const dist = inside ? 9.4 : 10.5, height = inside ? 5.4 : 5.4;
+  const target = new THREE.Vector3(fx, P.y + (inside ? .6 : 2.6), P.z - (inside ? 1.4 : 3.5));
   const want = new THREE.Vector3(fx, P.y + height, P.z + dist);
   if (inside) {   // camera may sit just outside the (hidden) front wall; never above the ceiling or beside the side walls
     want.x = THREE.MathUtils.clamp(want.x, I.x - 3, I.x + 3);
     want.z = Math.min(want.z, I.z + I.d / 2 + 4.2);
-    want.y = Math.min(want.y, 3.5);
+    want.y = Math.min(want.y, 5.6);
   }
   if (snapCam) { cam.position.copy(want); snapCam = false } else cam.position.lerp(want, k);
   cam.lookAt(target);
   const fv = !inside || cam.position.z < I.z + I.d / 2 - .4;   // front wall + lintel vanish when the camera is behind them
   W.room.front.forEach(o => o.visible = fv);
+  W.room.roof.forEach(o => o.visible = !inside);   // raised camera looks down into the room, so the ceiling is hidden
 }
 cam.position.set(0, 6, 18);
 
@@ -113,6 +114,7 @@ function loop(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   update(dt); camera(dt);
   W.update(t, dt, P, cam.position, inside);
+  A.params.uExposure.value += ((inside ? .95 : 1.35) - A.params.uExposure.value) * .1;
   A.render(scene, cam, t, fade);
   fpsAcc += dt; fpsN++; if (fpsAcc > .5) { fps = Math.round(fpsN / fpsAcc); fpsAcc = fpsN = 0 }
   hud.textContent = (inside ? 'RUMAH · Serambi Dalam' : 'KAMPUNG · Halaman Rumah') + '\nrumput dipotong ' + cutCount + '   ' + fps + ' fps' + (toastT > 0 ? '\n\n' + toast : '');
