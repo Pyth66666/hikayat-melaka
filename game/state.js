@@ -36,3 +36,9 @@ export function ok(when) {
   if (when.notflag && S.flags[when.notflag]) return false;
   return true;
 }
+
+// Settings live under their own key: they survive Restart and are on by default.
+const SKEY = 'hikayat-melaka-settings';
+export const settings = { guide: true };
+try { const r = JSON.parse(localStorage.getItem(SKEY) || 'null'); if (r && typeof r.guide === 'boolean') settings.guide = r.guide; } catch (e) { /* default */ }
+export function setSetting(k, v) { settings[k] = v; try { localStorage.setItem(SKEY, JSON.stringify(settings)); } catch (e) { /* ignore */ } }

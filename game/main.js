@@ -8,6 +8,7 @@ import { buildIstana } from './areas/istana.js';
 import { S, load, save, hasSave, resetState } from './state.js';
 import { PHASES, UI as UITXT } from './data/dialogue.js';
 import { MOBILE } from './env.js';
+import { createGuide } from './guide.js';
 import { createUI } from './ui.js';
 import { createQuest } from './quest.js';
 import { createAudio } from './audio.js';
@@ -51,8 +52,11 @@ const ui = createUI({
   attack: kind => { pendingAttack = kind; audio.init(); },
   touch: () => document.body.classList.contains('touch')
 });
-const quest = createQuest({ ui, hero, A, areas, P, face, keys, sfx, time: () => t, restart: () => restart(), touch: () => document.body.classList.contains('touch') });
+const quest = createQuest({ ui, hero, A, areas, P, face, keys, sfx, joy: () => ui.joy, time: () => t, restart: () => restart(), touch: () => document.body.classList.contains('touch') });
 
+const guide = createGuide({ scene, cam, areas, quest, ui, A, P, cur: () => cur, touch: () => document.body.classList.contains('touch'),
+  playing: () => mode === 'play' && !ui.kitabOpen() && !ui.endingOpen() && !ui.D.active && !(cur && cur.camOverride && cur.camOverride()) && !fade,
+  active: () => mode === 'play' && !ui.kitabOpen() && !ui.endingOpen() && !ui.D.active && !fade && !fadeDir });
 // ---------------- input ----------------
 addEventListener('keydown', e => {
   const k = e.key.toLowerCase(); audio.init();
@@ -193,6 +197,7 @@ function update(dt) {
   hero.update(dt, sp / 3.6, t);
   cur.update(t, dt, P, cam.position);
   quest.update(dt, cur.id, ui.busy());
+  guide.update(dt, t);
   if (hero.kneeling && !ui.D.active && cur.id !== 'balairung') hero.kneeling = false;
 }
 
@@ -223,6 +228,7 @@ const fpsEl = document.createElement('div'); fpsEl.id = 'fpsc'; fpsEl.style.cssT
 function loop(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   if (!window.__paused) { update(dt); camera(dt); }
+  if (mode === 'play') guide.overlay(); else guide.hideAll();
   const ex = A.params.uExposureTarget ?? 1.3; A.params.uExposure.value += (ex - A.params.uExposure.value) * .08;
   A.render(scene, cam, t, fade);
   fpsAcc += dt; fpsN++; if (fpsAcc > .5) { fps = Math.round(fpsN / fpsAcc); fpsAcc = fpsN = 0; fpsEl.textContent = fps + ' fps'; }
@@ -236,7 +242,8 @@ requestAnimationFrame(loop);
 window.__game = {
   P, scene, cam, A, areas, hero, keys, pressed, S, ui, quest, audio,
   get area() { return cur && cur.id; }, get mode() { return mode; }, get yaw() { return yaw; }, get fps() { return fps; },
-  step(n) { for (let i = 0; i < n; i++) { update(1 / 60); camera(1 / 60); } },
+  step(n) { for (let i = 0; i < n; i++) { update(1 / 60); camera(1 / 60); } if (mode === 'play') guide.overlay(); },
+  guide,
   start(cont) { startGame(!!cont); }, goto(id, spawn) { enter(id, spawn); },
   tp(x, z) { P.set(x, cur.groundY ? cur.groundY(x, z) : 0, z); vel.set(0, 0); snapCam = true; },
   press(k) { pressed[k] = 1; }, hold(k, v) { keys[k] = v ? 1 : 0; }

@@ -1,5 +1,5 @@
 // DOM overlays in an old-manuscript style (gold on dark parchment, serif). Kept out of the ASCII field on purpose.
-import { S } from './state.js';
+import { S, settings, setSetting } from './state.js';
 import { WORDS, LEGENDS, SECRETS } from './data/dialogue.js';
 
 const css = `
@@ -22,7 +22,7 @@ const css = `
 #banner{position:absolute;left:50%;top:48px;transform:translateX(-50%);padding:8px 18px;background:linear-gradient(#2a1a0cf0,#1a0f06f0);border:1px solid var(--gold2);display:none;text-align:center;font:700 17px Georgia,serif;color:var(--gold);pointer-events:none;letter-spacing:.04em}
 #banner small{display:block;color:#b9a98a;font:13px 'Segoe UI',sans-serif;letter-spacing:0}
 #toast2{position:absolute;left:50%;bottom:calc(52px + var(--sab,0px));transform:translateX(-50%);max-width:min(620px,92vw);padding:8px 14px;background:#000d;border:1px solid #6b5420;color:#fde;font:600 14px/1.4 'Segoe UI',sans-serif;text-align:center;display:none;pointer-events:none}
-#card{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;text-align:center;opacity:0;transition:opacity 1.1s}
+#card{position:absolute;left:0;right:0;top:14%;display:none;flex-direction:column;align-items:center;justify-content:flex-start;pointer-events:none;text-align:center;opacity:0;transition:opacity 1.1s}
 #card h2{margin:0;font:700 clamp(28px,5.5vw,56px) Georgia,'Palatino Linotype',serif;color:var(--gold);letter-spacing:.06em;text-shadow:0 0 18px #e9c46a77,0 2px 0 #000}
 #card p{margin:8px 0 0;font:italic clamp(15px,2.3vw,22px) Georgia,serif;color:#d9c9a3;text-shadow:0 2px 6px #000}
 #title{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:radial-gradient(ellipse at center,#0000 25%,#000b 100%)}
@@ -163,7 +163,7 @@ export function createUI(cb) {
 
   // ---------- area card / fade ----------
   let cardT = 0;
-  function showCard(ms, en) { card.querySelector('h2').textContent = ms; card.querySelector('p').textContent = en; card.style.display = 'flex'; requestAnimationFrame(() => card.style.opacity = 1); cardT = 3.6; }
+  function showCard(ms, en) { card.querySelector('h2').textContent = ms; card.querySelector('p').textContent = en; card.style.display = 'flex'; requestAnimationFrame(() => card.style.opacity = 1); cardT = 2.6; }
 
   // ---------- title ----------
   function showTitle(hasSave, h) {
@@ -191,6 +191,7 @@ export function createUI(cb) {
       b = `<h4>Tugasan semasa <span class="en">(Current task)</span></h4><p>${cb.objective().ms}</p><p class="en">${cb.objective().en}</p>
         <h4>Adat dipatuhi <span class="en">(Customs followed)</span></h4><p class="en">${S.customs.length ? S.customs.join(' · ') : '—'}</p>
         <h4>Rahsia ditemui <span class="en">(Secrets found)</span></h4><p class="en">${S.secrets.length} / 4</p>
+        <h4>Tetapan <span class="en">(Settings)</span></h4><p><button id="kGuide" style="background:#1a0f06;border:1px solid var(--gold2);color:#f5e6c4;padding:9px 16px;min-height:44px;font:600 15px Georgia,serif;cursor:pointer">Penunjuk arah: ${settings.guide ? 'Hidup' : 'Mati'} <span style="font:13px 'Segoe UI',sans-serif;color:#9ab">(Guide: ${settings.guide ? 'On' : 'Off'})</span></button></p>
         <h4>Barang dibawa <span class="en">(Items)</span></h4><p class="en">${S.items.length ? S.items.map(i => ({ songket: 'songket', benang: 'benang emas', kotak: 'kotak cendana', attar: 'minyak wangi', daun: 'daun Melaka', lada: 'lada' }[i] || i)).join(', ') : '—'}</p>`;
     } else if (tab === 1) {
       b = S.words.length ? S.words.map(k => `<div class="row"><b>${WORDS[k].ms}</b><span class="en">${WORDS[k].en}</span></div>`).join('') : '<p class="en">Belum ada kata. (No words learned yet.)</p>';
@@ -199,6 +200,7 @@ export function createUI(cb) {
       b = items.length ? items.map(x => `<h4>${x.title} <span class="en">(${x.en})</span></h4><p style="white-space:pre-line">${x.ms}</p><p class="en">${x.enText}</p>`).join('') : '<p class="en">Belum ada hikayat. (No legends heard yet.)</p>';
     }
     kitab.innerHTML = `<div class="page ms"><h3>KITAB</h3><div class="tabs">${tabs.map((t, i) => `<button data-t="${i}" class="${i === tab ? 'on' : ''}">${t}</button>`).join('')}</div><div class="body">${b}</div><div class="foot">J / Tab / Esc tutup (close) · ← → tukar tab <button id="kClose" style="margin-left:10px;background:#1a0f06;border:1px solid var(--gold2);color:#f5e6c4;padding:8px 18px;font:600 15px Georgia,serif;min-height:44px;cursor:pointer">Tutup (Close)</button></div></div>`;
+    const kg = kitab.querySelector('#kGuide'); if (kg) kg.onclick = () => { setSetting('guide', !settings.guide); renderKitab(); };
     const kc = kitab.querySelector('#kClose'); if (kc) kc.onclick = () => toggleKitab(false);
     kitab.querySelectorAll('.tabs button').forEach(x => x.onclick = () => { tab = +x.dataset.t; renderKitab(); });
   }

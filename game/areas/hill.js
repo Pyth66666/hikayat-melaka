@@ -115,7 +115,7 @@ export function buildHill(scene) {
       { id: 'to_istana', test: P => P.z < -18.9 && Math.abs(P.x) < 4.5, to: 'istana', spawn: 'hill' }
     ],
     interactables: [
-      { id: 'firefly', pos: ff.position, r: 2.0, prompt: 'Sentuh (Touch)', get live() { return guide.active && !guide.done } },
+      { id: 'firefly', pos: ff.position, r: 2.0, touch: 1.0, prompt: 'Sentuh (Touch)', get live() { return guide.active && !guide.done } },
       { id: 'storyteller', pos: tell.root.position, r: 2.6, prompt: 'Dengar hikayat (Hear the tale)', get live() { return guide.done } },
       { id: 'leaf', x: 0, z: -15.6, r: 2.4, prompt: 'Petik daun (Pick a leaf)' },
       { id: 'lookout', pos: lookout, r: 2.0, prompt: 'Lihat (Look)' }

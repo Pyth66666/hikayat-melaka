@@ -190,7 +190,7 @@ export function createQuest(ctx) {
     // practice banner
     if (practice.active && S.step === 1 && areaId === 'house' && !busy) { const m = MOVES[practice.i], h = hintOf(m); ui.banner(`Jurus ${practice.i + 1}/3: ${m.ms} — ${h.ms}`, `Move ${practice.i + 1}/3: ${m.en} — ${h.en}`); ui.pulseMove(m.kind); } else { ui.banner(''); ui.pulseMove(-1); }
     // palace etiquette: no running in the hall
-    if (areaId === 'balairung' && keys.shift && hallWarn <= 0 && !busy) {
+    if (areaId === 'balairung' && (keys.shift || (ctx.joy && ctx.joy().run)) && hallWarn <= 0 && !busy) {
       hallWarn = 6; P.z += 1.3; toast('Bendahara: Perlahan, anak muda. Di balairung kita berjalan dengan tertib.', 'Slowly, young one. In the hall we walk with composure.'); addTo('customs', 'berjalan perlahan');
     }
     // firefly + legend events from the hill
