@@ -77,11 +77,11 @@ body.touch #touch{display:block}
 body.touch #bKit{display:block}
 body.touch #objective{top:var(--sat);right:var(--sar)}
 body.intitle #touch,body.intitle #bKit,body.intitle #objective,body.intitle #rot,body.inend #touch,body.inend #bKit{display:none!important}
-body.indlg #acts{display:none}
+body.indlg #acts,body.indlg #rot,body.inkit #acts,body.inkit #rot,body.inkit #bKit,body.inkit #joyzone{display:none!important}
 body.touch #toast2{bottom:auto;top:calc(118px + var(--sat))}
 @media (max-width:600px){body.touch #toast2{top:calc(96px + var(--sat))}}
 body.touch #help,body.touch #fpsc{display:none!important}
-#rot{position:absolute;left:50%;top:calc(110px + var(--sat));transform:translateX(-50%);max-width:88vw;padding:8px 14px;background:#000d;border:1px solid var(--gold2);color:#fde;font:600 14px 'Segoe UI',sans-serif;text-align:center;display:none;pointer-events:auto}
+#rot{position:absolute;left:50%;bottom:calc(250px + var(--sab));transform:translateX(-50%);max-width:88vw;padding:8px 14px;background:#000d;border:1px solid var(--gold2);color:#fde;font:600 14px 'Segoe UI',sans-serif;text-align:center;display:none;pointer-events:auto}
 @media (max-width:600px){
   #objective{left:0;right:0;max-width:none;border-radius:0;text-align:left;padding:6px 12px;padding-top:calc(6px + var(--sat));font-size:14px}
   #objective small{display:none}
@@ -198,11 +198,12 @@ export function createUI(cb) {
       const items = [...S.legends.map(k => LEGENDS[k]), ...S.secrets.map(k => SECRETS[k])];
       b = items.length ? items.map(x => `<h4>${x.title} <span class="en">(${x.en})</span></h4><p style="white-space:pre-line">${x.ms}</p><p class="en">${x.enText}</p>`).join('') : '<p class="en">Belum ada hikayat. (No legends heard yet.)</p>';
     }
-    kitab.innerHTML = `<div class="page ms"><h3>KITAB</h3><div class="tabs">${tabs.map((t, i) => `<button data-t="${i}" class="${i === tab ? 'on' : ''}">${t}</button>`).join('')}</div><div class="body">${b}</div><div class="foot">J / Tab / Esc tutup (close) · ← → tukar tab</div></div>`;
+    kitab.innerHTML = `<div class="page ms"><h3>KITAB</h3><div class="tabs">${tabs.map((t, i) => `<button data-t="${i}" class="${i === tab ? 'on' : ''}">${t}</button>`).join('')}</div><div class="body">${b}</div><div class="foot">J / Tab / Esc tutup (close) · ← → tukar tab <button id="kClose" style="margin-left:10px;background:#1a0f06;border:1px solid var(--gold2);color:#f5e6c4;padding:8px 18px;font:600 15px Georgia,serif;min-height:44px;cursor:pointer">Tutup (Close)</button></div></div>`;
+    const kc = kitab.querySelector('#kClose'); if (kc) kc.onclick = () => toggleKitab(false);
     kitab.querySelectorAll('.tabs button').forEach(x => x.onclick = () => { tab = +x.dataset.t; renderKitab(); });
   }
   const kitabOpen = () => kitab.style.display === 'flex';
-  function toggleKitab(force) { const open = force === undefined ? !kitabOpen() : force; kitab.style.display = open ? 'flex' : 'none'; if (open) renderKitab(); cb.onKitab && cb.onKitab(open); }
+  function toggleKitab(force) { const open = force === undefined ? !kitabOpen() : force; kitab.style.display = open ? 'flex' : 'none'; document.body.classList.toggle('inkit', open); if (open) renderKitab(); cb.onKitab && cb.onKitab(open); }
   kitab.addEventListener('pointerdown', e => { if (e.target === kitab) toggleKitab(false); });
   function kitabKey(k) { if (k === 'arrowright') { tab = (tab + 1) % 3; renderKitab(); } else if (k === 'arrowleft') { tab = (tab + 2) % 3; renderKitab(); } }
 

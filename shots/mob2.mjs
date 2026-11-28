@@ -14,7 +14,7 @@ console.log('title offers Continue:', await p.evaluate(() => !!document.getEleme
 await p.evaluate(() => window.__game.start(true)); await p.evaluate(() => window.__game.step(30));
 console.log('old save restored ->', JSON.stringify(await p.evaluate(() => ({ area: window.__game.area, step: window.__game.S.step, entered: window.__game.S.flags.entered, version: window.__game.S.version, phase: window.__game.quest.phase() }))));
 // dialogue choice (Chinese trader question) in the port
-await p.evaluate(() => { const g = window.__game; g.S.step = 5; g.S.flags.entered = true; g.goto('port', 'kampung'); g.tp(-10, 2.3); g.step(30); g.press('e'); g.step(2); g.press('e'); g.step(2); g.press('e'); g.step(2); });
+await p.evaluate(() => { const g = window.__game; g.S.step = 5; g.S.flags.entered = true; g.goto('port', 'kampung'); g.tp(-10, 2.3); g.step(30); g.press('e'); g.step(2); for (let i = 0; i < 6 && !(g.ui.D.lines[g.ui.D.i] && g.ui.D.lines[g.ui.D.i].choices); i++) { g.press('e'); g.step(2); } });
 await p.evaluate(() => window.__game.step(10)); await shot('choice');
 const btn = await p.evaluate(() => { const r = document.querySelector('#dlg2 .ch button'); const q = r.getBoundingClientRect(); return { h: Math.round(q.height), w: Math.round(q.width) }; });
 console.log('choice button size px:', JSON.stringify(btn));
