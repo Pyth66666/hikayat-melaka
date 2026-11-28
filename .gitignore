@@ -1,0 +1,7 @@
+# other creators' reference clips and frames: not ours to publish
+reference/
+frames/
+# local tooling
+.claude/
+node_modules/
+shots/before_game/
