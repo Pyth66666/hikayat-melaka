@@ -19,6 +19,8 @@ const css = `
 #dlg2 .ch{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 #dlg2 .ch button{background:#1a0f06;border:1px solid var(--gold2);color:#f5e6c4;padding:6px 12px;font:600 14px Georgia,serif;cursor:pointer;border-radius:3px}
 #dlg2 .ch button:hover,#dlg2 .ch button.on{background:#4a2f12;border-color:var(--gold)}
+#banner{position:absolute;left:50%;top:48px;transform:translateX(-50%);padding:8px 18px;background:linear-gradient(#2a1a0cf0,#1a0f06f0);border:1px solid var(--gold2);display:none;text-align:center;font:700 17px Georgia,serif;color:var(--gold);pointer-events:none;letter-spacing:.04em}
+#banner small{display:block;color:#b9a98a;font:13px 'Segoe UI',sans-serif;letter-spacing:0}
 #toast2{position:absolute;left:50%;bottom:52px;transform:translateX(-50%);max-width:min(620px,92vw);padding:8px 14px;background:#000d;border:1px solid #6b5420;color:#fde;font:600 14px/1.4 'Segoe UI',sans-serif;text-align:center;display:none;pointer-events:none}
 #card{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;text-align:center;opacity:0;transition:opacity 1.1s}
 #card h2{margin:0;font:700 clamp(28px,5.5vw,56px) Georgia,'Palatino Linotype',serif;color:var(--gold);letter-spacing:.06em;text-shadow:0 0 18px #e9c46a77,0 2px 0 #000}
@@ -62,10 +64,10 @@ const el = (tag, id, html = '') => { const e = document.createElement(tag); if (
 export function createUI(cb) {
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
   const root = el('div', 'ui'); document.body.appendChild(root);
-  const objective = el('div', 'objective'), prompt = el('div', 'prompt'), dlg = el('div', 'dlg2'), toast = el('div', 'toast2'),
+  const banner = el('div', 'banner'), objective = el('div', 'objective'), prompt = el('div', 'prompt'), dlg = el('div', 'dlg2'), toast = el('div', 'toast2'),
     card = el('div', 'card', '<h2></h2><p></p>'), title = el('div', 'title'), kitab = el('div', 'kitab'), ending = el('div', 'ending'),
     touch = el('div', 'touchbar', '<button id="tE">[E]</button><button id="tA">Jurus</button><button id="tK">Kitab</button>');
-  [objective, prompt, dlg, toast, card, title, kitab, ending, touch].forEach(n => root.appendChild(n));
+  [banner, objective, prompt, dlg, toast, card, title, kitab, ending, touch].forEach(n => root.appendChild(n));
   const $ = s => document.querySelector(s);
   // the old HUD/help strips from index.html stay, but move up so they do not collide with the dialogue
   document.getElementById('hud').style.display = 'none';
@@ -74,6 +76,7 @@ export function createUI(cb) {
   // ---------- objective ----------
   function setObjective(o) { objective.innerHTML = o ? `${o.ms}<small>(${o.en})</small>` : ''; objective.style.display = o ? 'block' : 'none'; }
   function setPrompt(text) { prompt.textContent = text || ''; prompt.style.display = text ? 'block' : 'none'; }
+  function setBanner(ms, en) { if (!ms) { banner.style.display = 'none'; return; } banner.innerHTML = `${ms}<small>(${en})</small>`; banner.style.display = 'block'; }
   let toastT = 0;
   function say(ms, en) { toast.innerHTML = ms + (en ? `<br><span style="color:#9ab;font-weight:400">${en}</span>` : ''); toast.style.display = 'block'; toastT = 4.2; }
 
@@ -93,6 +96,7 @@ export function createUI(cb) {
   function say2(lines, onFx) {
     return new Promise(res => { D.active = true; D.lines = lines.map(l => ({ ...l })); D.i = 0; D.choice = 0; D.resolve = res; D.onFx = onFx; D.fxDone = -1; renderLine(); });
   }
+  function skip() { if (!D.active) return; while (D.i < D.lines.length) { const L = D.lines[D.i]; if (D.onFx && L.fx && D.fxDone !== D.i) { D.fxDone = D.i; D.onFx(L.fx, L); } D.i++; } end(); }
   function end() { D.active = false; dlg.style.display = 'none'; const r = D.resolve; D.resolve = null; if (r) r(); }
   function advance() {
     if (!D.active) return;
@@ -174,7 +178,7 @@ export function createUI(cb) {
   touch.querySelector('#tA').onpointerdown = e => { e.stopPropagation(); cb.press(' '); };
   touch.querySelector('#tK').onpointerdown = e => { e.stopPropagation(); cb.press('j'); };
 
-  return { setObjective, setPrompt, say, dialogue: say2, D, advance, choose, showCard, showTitle, hideTitle, titleOpen, toggleKitab, kitabOpen, kitabKey, showEnding, endingOpen, hideEnding, tick,
+  return { banner: setBanner, skip, setObjective, setPrompt, say, dialogue: say2, D, advance, choose, showCard, showTitle, hideTitle, titleOpen, toggleKitab, kitabOpen, kitabKey, showEnding, endingOpen, hideEnding, tick,
     fade(v) { fadeEl.style.opacity = v; }, busy: () => D.active || kitabOpen() || titleOpen() || endingOpen(),
     setChoice(k) { D.choice = k; renderLine(); } };
 }

@@ -69,10 +69,10 @@ export function buildKampung(scene) {
     interactables: [
       { id: 'elder', x: I.x + 2.8, z: I.z - 2.2, r: 2.6, prompt: 'Bercakap (Talk)' },
       { id: 'chest', x: I.x - 4, z: I.z - 3, r: 2.4, prompt: 'Periksa (Inspect)' },
-      { id: 'pantun', x: I.x, z: I.z - 3.3, r: 2.0, prompt: 'Baca (Read)' }
+      { id: 'pantun', x: I.x - .4, z: I.z - 3.95, r: 1.25, prompt: 'Baca (Read)' }
     ],
     mat: { x0: I.x - 2.2, x1: I.x + 2.2, z0: I.z - 1.5, z1: I.z + 1.7 },
-    npcs: [], maskables: [W.room.elder.children[2]], elder: W.room.elder,
+    npcs: [], maskables: [W.room.elder.children[2], bundle], elder: W.room.elder,
     update(t, dt, P, camPos) { W.update(t, dt, P, camPos, true); },
     cam: { dist: 9.4, height: 5.4, look: [.6, 1.4], clampX: 3, zmax: I.z + I.d / 2 + 4.2, ymax: 5.6, hideFront: W.room.front, hideRoof: W.room.roof, cx: I.x, frontZ: I.z + I.d / 2 }
   };

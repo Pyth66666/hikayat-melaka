@@ -96,7 +96,7 @@ export function createAscii(canvas, cell = { w: 6, h: 10 }) {
   let renderables = [], scanN = 0;
   const collect = scene => { renderables = []; scene.traverseVisible(o => { if (o.isMesh || o.isPoints || o.isLine || o.isSprite) renderables.push(o); }); };
   function maskPass(scene, camera) {
-    if (!renderables.length || ++scanN % 180 === 0) collect(scene);
+    if (!renderables.length || ++scanN % 45 === 0) collect(scene);
     const hidden = [];
     for (const o of renderables) if (!o.userData.mask && o.visible) { o.visible = false; hidden.push(o); }
     const prevAuto = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false;

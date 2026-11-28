@@ -171,7 +171,7 @@ export function createQuest(ctx) {
     if (areaId === 'hill') { if (S.step === 6) setStep(7); areas.hill.guide.reset(S.fireflies || 0); }
     practice.active = S.step === 1 && S.flags.__p !== 0 ? practice.active : practice.active;
   }
-  function restore() { practice.active = S.step === 1; practice.i = S.practice || 0; if (S.items.length === 0 || has('kotak') === false) areas.port.thief.stop(); areas.hill.guide.reset(S.fireflies || 0); if (S.flags.shoes) areas.istana.shoes.visible = true; }
+  function restore() { practice.active = S.step === 1; practice.i = S.practice || 0; if (S.items.length === 0 || has('kotak') === false) areas.port.thief.stop(); areas.hill.guide.reset(S.fireflies || 0); if (S.flags.shoes) areas.istana.shoes.visible = true; if (S.flags.shoes && !S.flags.called) callT = 2; }
 
   return { interact, onAttack, gate, onGate, update, onEnter, restore, say, practice, finish };
 }

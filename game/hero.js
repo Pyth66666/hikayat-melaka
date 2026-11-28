@@ -57,6 +57,7 @@ export function createHero() {
     root, halo, fx: [halo, beam, beamCore, arc],
     attack(k = 0) { if (atk <= 0) { atk = .5; kind = k; return true; } return false; },
     set kneeling(v) { kneel = v; },
+    get kneeling() { return kneel; },
     get kind() { return kind; },
     get attacking() { return atk > 0; },
     update(dt, vel, t) {
