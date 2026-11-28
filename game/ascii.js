@@ -1,4 +1,5 @@
 import * as THREE from './lib/three.module.js';
+import { MOBILE } from './env.js';
 
 // Hybrid ASCII renderer.
 //  1. scene  -> rtScene (full res, linear)           the real 3D picture
@@ -80,12 +81,12 @@ export function createAscii(canvas, cell = { w: 6, h: 10 }) {
   const pass = (mat, target) => { quad.material = mat; renderer.setRenderTarget(target); renderer.render(post, postCam); };
 
   // ---- sizing + adaptive resolution ----
-  let scale = parseFloat(qs.get('scale') || '1'), W = 1, H = 1;
+  let scale = parseFloat(qs.get('scale') || (MOBILE ? '0.7' : '1')), W = 1, H = 1;   // phones start lower; adaptive scaling still applies
   function resize() {
     W = innerWidth; H = innerHeight;
     renderer.setSize(W, H, false);
     comp.uniforms.uRes.value.set(W, H);
-    const sw = Math.max(2, Math.round(W * scale)), sh = Math.max(2, Math.round(H * scale));
+    const dpr = Math.min(devicePixelRatio || 1, MOBILE ? 1.5 : 1), sw = Math.max(2, Math.round(W * scale * (MOBILE ? Math.min(dpr, 1) : 1))), sh = Math.max(2, Math.round(H * scale * (MOBILE ? Math.min(dpr, 1) : 1)));
     rtScene.setSize(sw, sh); rtMask.setSize(sw, sh); rtGlow.setSize(sw >> 1, sh >> 1);
     b0.setSize(sw >> 1, sh >> 1); b1.setSize(sw >> 1, sh >> 1); q0.setSize(sw >> 2, sh >> 2); q1.setSize(sw >> 2, sh >> 2);
   }

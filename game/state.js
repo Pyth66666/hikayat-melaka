@@ -2,15 +2,20 @@
 const KEY = 'hikayat-melaka-save-v1';
 const fresh = () => ({
   step: 0, area: 'kampung', items: [], words: [], legends: [], secrets: [], customs: [],
-  flags: {}, elapsed: 0, practice: 0, fireflies: 0, version: 1
+  flags: {}, elapsed: 0, practice: 0, fireflies: 0, version: 2
 });
 export const S = fresh();
 
 export function hasSave() { try { return !!localStorage.getItem(KEY); } catch (e) { return false; } }
 export function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* private mode: play on without saving */ } }
 export function load() {
-  try { const raw = JSON.parse(localStorage.getItem(KEY) || 'null'); if (!raw) return false; Object.assign(S, fresh(), raw); return true; }
+  try { const raw = JSON.parse(localStorage.getItem(KEY) || 'null'); if (!raw) return false; Object.assign(S, fresh(), raw); migrate(); return true; }
   catch (e) { return false; }
+}
+// Saves from before the 'go into the house' phase: anything past step 0, or saved inside the house, has already entered.
+function migrate() {
+  if (S.step >= 1 || S.area === 'house') S.flags.entered = true;
+  S.version = 2;
 }
 export function resetState() { Object.assign(S, fresh()); try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ } }
 

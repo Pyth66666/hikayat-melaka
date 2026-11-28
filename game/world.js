@@ -1,4 +1,5 @@
 import * as THREE from './lib/three.module.js';
+import { MOBILE } from './env.js';
 
 export const rnd = (() => { let s = 1337; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
 export function canvasTex(w, h, draw, rep) {
@@ -101,7 +102,7 @@ export function sky() {
 }
 
 // ---------- grass: 70k instanced blades, wind + player push + cut/regrow ----------
-export function grass(exclude, N = 70000) {
+export function grass(exclude, N = MOBILE ? 24000 : 70000) {
   const bg = new THREE.InstancedBufferGeometry();
   const rows = 4, pos = [], idx = [];
   for (let r = 0; r <= rows; r++) { const t = r / rows; const w = .045 * (1 - t * .85); pos.push(-w, t, 0, w, t, 0); }
@@ -252,7 +253,7 @@ export function fence(x0, z0, x1, z1) {
 }
 
 // ---------- rain (line segments animated in the shader) + fireflies ----------
-export function rain(N = 2500) {
+export function rain(N = MOBILE ? 900 : 2500) {
   const g = new THREE.BufferGeometry(), p = new Float32Array(N * 6), s = new Float32Array(N * 2);
   for (let i = 0; i < N; i++) { const x = (rnd() - .5) * 40, y = rnd() * 22, z = (rnd() - .5) * 40; p.set([x, y, z, x, y + 1, z], i * 6); s[i * 2] = s[i * 2 + 1] = rnd(); }
   g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('aS', new THREE.BufferAttribute(s, 1));
@@ -348,7 +349,7 @@ export function buildWorld(scene) {
   const ff = fireflies(); yard.add(ff);
   // lights
   const moon = new THREE.DirectionalLight(0x7f9bff, .55); moon.position.set(-14, 26, 10); moon.castShadow = true;
-  moon.shadow.mapSize.set(2048, 2048); const sc = moon.shadow.camera; sc.left = -24; sc.right = 24; sc.top = 24; sc.bottom = -24; sc.near = 1; sc.far = 80; moon.shadow.bias = -.0006;
+  moon.shadow.mapSize.set(MOBILE ? 1024 : 2048, MOBILE ? 1024 : 2048); const sc = moon.shadow.camera; sc.left = -24; sc.right = 24; sc.top = 24; sc.bottom = -24; sc.near = 1; sc.far = 80; moon.shadow.bias = -.0006;
   yard.add(moon, moon.target);
   const hemi = new THREE.HemisphereLight(0x2a3a70, 0x050c08, .16); yard.add(hemi);
   const warm = [[0, 3.3, -9], [-2.5, 3.4, -10.4], [2.5, 3.4, -10.4], [0, 1.2, -11]].map(([x, y, z]) => { const L = new THREE.PointLight(0xff9a3c, 46, 18, 1.5); L.position.set(x, y, z); yard.add(L); return L; });

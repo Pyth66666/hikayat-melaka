@@ -6,17 +6,20 @@ import { buildPort } from './areas/port.js';
 import { buildHill } from './areas/hill.js';
 import { buildIstana } from './areas/istana.js';
 import { S, load, save, hasSave, resetState } from './state.js';
-import { OBJECTIVES } from './data/dialogue.js';
+import { PHASES, UI as UITXT } from './data/dialogue.js';
+import { MOBILE } from './env.js';
 import { createUI } from './ui.js';
 import { createQuest } from './quest.js';
 import { createAudio } from './audio.js';
 
 const canvas = document.getElementById('gl');
-const A = createAscii(canvas, { w: 6, h: 10 });
+const A = createAscii(canvas, MOBILE ? { w: 7, h: 12 } : { w: 6, h: 10 });
 const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(0x030816, .017);
 const cam = new THREE.PerspectiveCamera(48, A.aspect(), .1, 500);
-addEventListener('resize', () => { cam.aspect = A.aspect(); cam.updateProjectionMatrix(); });
+let portraitK = 1;
+function fitCamera() { const a = A.aspect(); cam.aspect = a; portraitK = a < 1 ? Math.min(1.9, 1 + (1 - a) * 1.35) : 1; cam.fov = a < 1 ? Math.min(72, 48 + (1 - a) * 34) : 48; cam.updateProjectionMatrix(); }
+addEventListener('resize', fitCamera); fitCamera();
 
 // ---------------- world: one module per area; only the active one is visible and updated ----------------
 const K = buildKampung(scene);
@@ -36,28 +39,30 @@ K.W.maskables.forEach(o => A.glow(o));
 
 // ---------------- state ----------------
 const P = new THREE.Vector3(0, 0, 9), face = new THREE.Vector2(0, -1), vel = new THREE.Vector2();
-let cur = null, t = 0, yaw = 0, fade = 0, fadeDir = 0, pending = null, snapCam = true, mode = 'title', titleT = 0, lastStep = -1, stepT = 0, lastBlock = -9;
+let cur = null, t = 0, yaw = 0, fade = 0, fadeDir = 0, pending = null, snapCam = true, mode = 'title', titleT = 0, lastStep = -1, lastPhase = '', lastPhase0 = false, stepT = 0, lastBlock = -9, glide = null;
 const keys = {}, pressed = {};
+let pendingAttack = -1;
 const audio = createAudio();
 const sfx = n => audio.sfx(n);
 
 const ui = createUI({
-  objective: () => OBJECTIVES[Math.min(S.step, OBJECTIVES.length - 1)],
-  press: k => { pressed[k] = 1; audio.init(); }
+  objective: () => quest.objective(), mobile: MOBILE,
+  press: k => { pressed[k] = 1; audio.init(); },
+  attack: kind => { pendingAttack = kind; audio.init(); },
+  touch: () => document.body.classList.contains('touch')
 });
-const quest = createQuest({ ui, hero, A, areas, P, face, keys, sfx, time: () => t, restart: () => restart() });
+const quest = createQuest({ ui, hero, A, areas, P, face, keys, sfx, time: () => t, restart: () => restart(), touch: () => document.body.classList.contains('touch') });
 
 // ---------------- input ----------------
-let joy = null;
 addEventListener('keydown', e => {
   const k = e.key.toLowerCase(); audio.init();
   if (!keys[k]) pressed[k] = 1; keys[k] = 1;
   if ([' ', 'arrowup', 'arrowdown', 'tab'].includes(k)) e.preventDefault();
 });
 addEventListener('keyup', e => { keys[e.key.toLowerCase()] = 0; });
-canvas.addEventListener('pointerdown', e => { audio.init(); if (mode === 'title') { pressed.e = 1; return; } joy = { x: e.clientX, y: e.clientY, dx: 0, dy: 0 }; });
-canvas.addEventListener('pointermove', e => { if (joy) { joy.dx = e.clientX - joy.x; joy.dy = e.clientY - joy.y; } });
-addEventListener('pointerup', () => { joy = null; });
+canvas.addEventListener('pointerdown', e => { audio.init(); if (mode === 'title') pressed.e = 1; });
+// resume audio inside the first user gesture (iOS needs this)
+['pointerdown', 'touchstart', 'keydown'].forEach(ev => addEventListener(ev, () => audio.init(), { passive: true }));
 addEventListener('blur', () => { for (const k in keys) keys[k] = 0; });
 
 // ---------------- area switching (fade, snap camera, area title card on first visit) ----------------
@@ -81,9 +86,11 @@ function startGame(cont) {
   mode = 'play'; ui.hideTitle();
   if (cont && load()) { /* restored */ } else { cont = false; resetState(); }
   quest.restore();
-  if (cont && areas[S.area]) enter(S.area, null); else enter('house', 'enter');
-  ui.setObjective(OBJECTIVES[Math.min(S.step, OBJECTIVES.length - 1)]); lastStep = S.step; audio.init(); audio.sfx('ui');
-  if (S.step === 0) setTimeout(() => ui.say('Tok Penghulu menunggu di dalam rumah.', 'Tok Penghulu is waiting inside the house.'), 1200);
+  const fromTitle = cam.position.clone();
+  if (cont && areas[S.area]) enter(S.area, null); else enter('kampung', 'start');
+  if (!cont || !areas[S.area]) { glide = { from: fromTitle, t: 0 }; }
+  lastPhase = quest.phase(); ui.setObjective(PHASES[lastPhase]); lastStep = S.step; audio.init(); audio.sfx('ui');
+  if (S.step === 0 && !S.flags.entered) setTimeout(() => ui.say(UITXT.waiting.ms, UITXT.waiting.en), 1500);
 }
 function restart() { resetState(); location.reload(); }
 function toTitle() {
@@ -103,6 +110,13 @@ const nearest = () => {
   }
   return best;
 };
+const ctxLabel = it => {
+  const p = it.prompt || '';
+  if (/Masuk|Enter/.test(p)) return UITXT.ctx.enter;
+  if (/Ambil|Petik|Take|Pick|Tanggal|Sentuh|Touch/.test(p)) return UITXT.ctx.take;
+  if (/Periksa|Baca|Lihat|Inspect|Read|Look|Belai|Pet/.test(p)) return UITXT.ctx.inspect;
+  return UITXT.ctx.talk;
+};
 function clearPressed() { for (const k in pressed) delete pressed[k]; }
 function cutGrass() { const w = K.W; w.cutAt(P.x + face.x * 1.6, P.z + face.y * 1.6); w.cutAt(P.x + face.x * 2.8, P.z + face.y * 2.8); }
 
@@ -115,11 +129,11 @@ function update(dt) {
     if (fade >= 1 && pending) { const p = pending; pending = null; enter(p.id, p.spawn); fadeDir = -1; }
     if (fade <= 0) { fade = 0; fadeDir = 0; ui.fade(0); }
   }
-  if (S.step !== lastStep) { lastStep = S.step; ui.setObjective(OBJECTIVES[Math.min(S.step, OBJECTIVES.length - 1)]); }
+  const ph = quest.phase(); if (ph !== lastPhase) { lastPhase = ph; ui.setObjective(PHASES[ph]); if (mode === 'play' && lastPhase0) sfx('get'); lastPhase0 = true; }
   if (ui.endingOpen()) { clearPressed(); hero.update(dt, 0, t); cur.update(t, dt, P, cam.position); return; }
   // Kitab (J / Tab / Esc)
   if (pressed.j || pressed.tab || pressed.escape) { if (ui.kitabOpen() || ((pressed.j || pressed.tab) && !ui.D.active)) { ui.toggleKitab(); audio.sfx('ui'); } }
-  if (ui.kitabOpen()) { if (pressed.arrowright) ui.kitabKey('arrowright'); if (pressed.arrowleft) ui.kitabKey('arrowleft'); clearPressed(); hero.update(dt, 0, t); cur.update(t, dt, P, cam.position); return; }
+  if (ui.kitabOpen()) { pendingAttack = -1; if (pressed.arrowright) ui.kitabKey('arrowright'); if (pressed.arrowleft) ui.kitabKey('arrowleft'); clearPressed(); hero.update(dt, 0, t); cur.update(t, dt, P, cam.position); return; }
   // dialogue
   if (ui.D.active) {
     const L = ui.D.lines[ui.D.i];
@@ -132,14 +146,15 @@ function update(dt) {
       if (pressed.e || pressed[' '] || pressed.enter) { ui.advance(); audio.sfx('ui'); }
       if (pressed.escape || pressed.backspace) ui.skip();
     }
-    clearPressed(); hero.update(dt, 0, t); cur.update(t, dt, P, cam.position); return;
+    pendingAttack = -1; clearPressed(); hero.update(dt, 0, t); cur.update(t, dt, P, cam.position); return;
   }
   // movement
   let ix = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0), iz = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0);
-  if (joy) { const m = Math.hypot(joy.dx, joy.dy); if (m > 10) { ix = joy.dx / Math.max(m, 50); iz = joy.dy / Math.max(m, 50); } }
+  const J = ui.joy; let joyRun = false;
+  if (J.mag > 0) { ix = J.x * J.mag; iz = J.y * J.mag; joyRun = J.run; }
   const m = Math.hypot(ix, iz); if (m > 1) { ix /= m; iz /= m; }
   const inHall = cur.id === 'balairung', kneeling = hero.kneeling;
-  const run = keys.shift && !inHall ? 1.7 : 1, top = 3.6 * run * (inHall ? .55 : 1) * (kneeling ? 0 : 1);
+  const run = (keys.shift || joyRun) && !inHall ? 1.7 : 1, top = 3.6 * run * (inHall ? .55 : 1) * (kneeling ? 0 : 1);
   const acc = Math.min(1, dt * 12);
   vel.x += (ix * top - vel.x) * acc; vel.y += (iz * top - vel.y) * acc;
   if (fadeDir === 0 || fade < .6) {
@@ -165,10 +180,13 @@ function update(dt) {
   // interact + silat
   const near = nearest();
   ui.setPrompt(near && !hero.attacking ? '[E] ' + near.prompt : '');
-  if (pressed[' ']) {
+  if (pressed[' '] || pendingAttack >= 0) {
     const onMat = cur.mat && P.x > cur.mat.x0 && P.x < cur.mat.x1 && P.z > cur.mat.z0 && P.z < cur.mat.z1;
-    if (quest.onAttack(cur.id, onMat) && cur.id === 'kampung') cutGrass();
+    const kind = pendingAttack >= 0 ? pendingAttack : undefined; pendingAttack = -1;
+    if (quest.onAttack(cur.id, onMat, kind) && cur.id === 'kampung') cutGrass();
   }
+  // context button label for touch
+  ui.setContext(near ? ctxLabel(near) : null);
   if (pressed.e && near) quest.interact(cur.id, near);
   clearPressed();
   hero.root.position.copy(P); hero.root.rotation.y = yaw;
@@ -188,11 +206,12 @@ function camera(dt) {
   if (ov) { cam.position.lerp(ov.pos, Math.min(1, dt * 2.5)); cam.lookAt(ov.look); return; }
   const k = Math.min(1, dt * 4), ax = c.cx || 0, fx = ax + (P.x - ax) * .9, indoors = cur.id === 'house' || cur.id === 'balairung';
   lookV.set(fx, P.y + (cur.id === 'house' ? .6 : cur.id === 'balairung' ? 1.2 : 2.6), P.z - (indoors ? 1.4 : 3.5));
-  wantV.set(fx, P.y + c.height, P.z + c.dist);
+  wantV.set(fx, P.y + c.height * (1 + (portraitK - 1) * .6), P.z + c.dist * portraitK);
   if (c.clampX !== undefined) wantV.x = THREE.MathUtils.clamp(wantV.x, ax - c.clampX, ax + c.clampX);
   if (c.zmax !== undefined) wantV.z = Math.min(wantV.z, c.zmax);
   if (c.ymax !== undefined) wantV.y = Math.min(wantV.y, c.ymax);
-  if (snapCam) { cam.position.copy(wantV); snapCam = false; } else cam.position.lerp(wantV, k);
+  if (snapCam) { cam.position.copy(wantV); snapCam = false; if (glide) { cam.position.copy(glide.from); } } else cam.position.lerp(wantV, glide ? Math.min(1, dt * 1.6) : k);
+  if (glide) { glide.t += dt; if (glide.t > 2.6) glide = null; }
   cam.lookAt(lookV);
   if (c.hideFront) { const fv = cam.position.z < c.frontZ - .4; c.hideFront.forEach(o => { o.visible = fv; }); }
   if (c.hideRoof) c.hideRoof.forEach(o => { o.visible = false; });
@@ -200,7 +219,7 @@ function camera(dt) {
 
 // ---------------- loop ----------------
 let last = performance.now(), fpsAcc = 0, fpsN = 0, fps = 60;
-const fpsEl = document.createElement('div'); fpsEl.style.cssText = 'position:fixed;left:6px;bottom:4px;font:11px monospace;color:#8a8;z-index:9;pointer-events:none'; document.body.appendChild(fpsEl);
+const fpsEl = document.createElement('div'); fpsEl.id = 'fpsc'; fpsEl.style.cssText = 'position:fixed;left:6px;bottom:4px;font:11px monospace;color:#8a8;z-index:9;pointer-events:none'; document.body.appendChild(fpsEl);
 function loop(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   if (!window.__paused) { update(dt); camera(dt); }

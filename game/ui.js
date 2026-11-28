@@ -21,7 +21,7 @@ const css = `
 #dlg2 .ch button:hover,#dlg2 .ch button.on{background:#4a2f12;border-color:var(--gold)}
 #banner{position:absolute;left:50%;top:48px;transform:translateX(-50%);padding:8px 18px;background:linear-gradient(#2a1a0cf0,#1a0f06f0);border:1px solid var(--gold2);display:none;text-align:center;font:700 17px Georgia,serif;color:var(--gold);pointer-events:none;letter-spacing:.04em}
 #banner small{display:block;color:#b9a98a;font:13px 'Segoe UI',sans-serif;letter-spacing:0}
-#toast2{position:absolute;left:50%;bottom:52px;transform:translateX(-50%);max-width:min(620px,92vw);padding:8px 14px;background:#000d;border:1px solid #6b5420;color:#fde;font:600 14px/1.4 'Segoe UI',sans-serif;text-align:center;display:none;pointer-events:none}
+#toast2{position:absolute;left:50%;bottom:calc(52px + var(--sab,0px));transform:translateX(-50%);max-width:min(620px,92vw);padding:8px 14px;background:#000d;border:1px solid #6b5420;color:#fde;font:600 14px/1.4 'Segoe UI',sans-serif;text-align:center;display:none;pointer-events:none}
 #card{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;text-align:center;opacity:0;transition:opacity 1.1s}
 #card h2{margin:0;font:700 clamp(28px,5.5vw,56px) Georgia,'Palatino Linotype',serif;color:var(--gold);letter-spacing:.06em;text-shadow:0 0 18px #e9c46a77,0 2px 0 #000}
 #card p{margin:8px 0 0;font:italic clamp(15px,2.3vw,22px) Georgia,serif;color:#d9c9a3;text-shadow:0 2px 6px #000}
@@ -53,9 +53,54 @@ const css = `
 #ending .en{font:14px 'Segoe UI',sans-serif;color:#a99}
 #ending .btns{margin:40px 0 80px}
 #ending button{background:#1a0f06;border:1px solid var(--gold2);color:#f5e6c4;padding:9px 22px;margin:0 6px;font:600 16px Georgia,serif;cursor:pointer;border-radius:3px}
-#touchbar{position:absolute;right:12px;bottom:56px;display:none;flex-direction:column;gap:10px}
-@media(pointer:coarse){#touchbar{display:flex}}
-#touchbar button{width:64px;height:64px;border-radius:50%;background:#000a;border:2px solid var(--gold2);color:#fde;font:700 15px Georgia,serif}
+
+:root{--sat:env(safe-area-inset-top,0px);--sar:env(safe-area-inset-right,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px)}
+#touch{position:absolute;inset:0;display:none;pointer-events:none}
+body.touch #touch{display:block}
+#joy{position:absolute;width:132px;height:132px;margin:-66px 0 0 -66px;border-radius:50%;border:2px solid #e9c46a88;background:#0007;display:none;pointer-events:none}
+#joy i{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:radial-gradient(#f2d98a,#b8862f);box-shadow:0 0 14px #e9c46a99}
+#joy.run i{box-shadow:0 0 22px #fff6c8}
+#joyzone{position:absolute;left:0;top:0;bottom:0;width:45%;pointer-events:auto;touch-action:none}
+#acts{position:absolute;right:calc(10px + var(--sar));bottom:calc(14px + var(--sab));width:230px;height:230px;pointer-events:none}
+#acts button{position:absolute;pointer-events:auto;touch-action:none;border-radius:50%;background:#140a04cc;border:2px solid var(--gold2);color:#f5e6c4;font:700 11px Georgia,serif;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;padding:0}
+#acts button svg{width:24px;height:24px;margin-bottom:2px;stroke:currentColor;fill:none;stroke-width:2}
+#acts button.press{background:#5a3a16;border-color:var(--gold)}
+#acts button.pulse{animation:pulse .9s infinite;border-color:#ffe08a;box-shadow:0 0 18px #ffd86a}
+@keyframes pulse{50%{background:#8a6a1e;box-shadow:0 0 30px #ffe08a}}
+#bTang{width:68px;height:68px;right:150px;bottom:6px}
+#bPuk{width:68px;height:68px;right:122px;bottom:78px}
+#bSep{width:68px;height:68px;right:62px;bottom:128px}
+#bCtx{width:96px;height:96px;right:0;bottom:0;font-size:12px;border-color:var(--gold);opacity:.35}
+#bCtx.on{opacity:1;box-shadow:0 0 16px #e9c46a88}
+#bCtx b{font:700 22px Georgia,serif;margin-bottom:2px}
+#bKit{position:absolute;right:calc(8px + var(--sar));top:calc(64px + var(--sat));width:50px;height:50px;border-radius:50%;background:#140a04cc;border:2px solid var(--gold2);color:var(--gold);font:700 11px Georgia,serif;padding:0;pointer-events:auto;touch-action:none;display:none}
+body.touch #bKit{display:block}
+body.touch #objective{top:var(--sat);right:var(--sar)}
+body.intitle #touch,body.intitle #bKit,body.intitle #objective,body.intitle #rot,body.inend #touch,body.inend #bKit{display:none!important}
+body.indlg #acts{display:none}
+body.touch #toast2{bottom:auto;top:calc(118px + var(--sat))}
+@media (max-width:600px){body.touch #toast2{top:calc(96px + var(--sat))}}
+body.touch #help,body.touch #fpsc{display:none!important}
+#rot{position:absolute;left:50%;top:calc(110px + var(--sat));transform:translateX(-50%);max-width:88vw;padding:8px 14px;background:#000d;border:1px solid var(--gold2);color:#fde;font:600 14px 'Segoe UI',sans-serif;text-align:center;display:none;pointer-events:auto}
+@media (max-width:600px){
+  #objective{left:0;right:0;max-width:none;border-radius:0;text-align:left;padding:6px 12px;padding-top:calc(6px + var(--sat));font-size:14px}
+  #objective small{display:none}
+  body.touch #objective{top:0;right:0}
+  #bKit{top:calc(46px + var(--sat))}
+  #fpsc{display:none!important}
+}
+body.touch #dlg2{bottom:calc(10px + var(--sab));width:min(640px,94vw - var(--sal) - var(--sar))}
+body.touch #dlg2 .m{font-size:16px}
+#dlg2 .ch button{min-height:48px;font-size:16px}
+body.touch #dlg2 .ch{flex-direction:column}
+body.touch #dlg2 .ch button{width:100%;text-align:left}
+#title,#kitab .page,#ending{-webkit-overflow-scrolling:touch}
+#title{overflow:auto;padding:calc(10px + var(--sat)) 12px calc(10px + var(--sab))}
+#kitab .page{max-height:calc(100vh - 20px - var(--sat) - var(--sab));overflow:hidden}
+#kitab .body{overflow:auto;overscroll-behavior:contain}
+#ending{overflow:auto}
+body.touch #prompt{top:56%}
+@media (max-width:600px){#title h1{letter-spacing:.06em}#title button{min-width:70vw}}
 #fade2{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
 `;
 
@@ -66,10 +111,16 @@ export function createUI(cb) {
   const root = el('div', 'ui'); document.body.appendChild(root);
   const banner = el('div', 'banner'), objective = el('div', 'objective'), prompt = el('div', 'prompt'), dlg = el('div', 'dlg2'), toast = el('div', 'toast2'),
     card = el('div', 'card', '<h2></h2><p></p>'), title = el('div', 'title'), kitab = el('div', 'kitab'), ending = el('div', 'ending'),
-    touch = el('div', 'touchbar', '<button id="tE">[E]</button><button id="tA">Jurus</button><button id="tK">Kitab</button>');
+    touch = el('div', 'touch', `<div id="joyzone"></div><div id="joy"><i></i></div>
+      <div id="acts">
+        <button id="bTang" aria-label="Tangkis"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/></svg>TANGKIS<br>block</button>
+        <button id="bPuk" aria-label="Pukulan"><svg viewBox="0 0 24 24"><path d="M5 12h10M11 7l5 5-5 5M19 6v12"/></svg>PUKULAN<br>strike</button>
+        <button id="bSep" aria-label="Sepak"><svg viewBox="0 0 24 24"><path d="M6 20l5-8 3 2 5-7M14 14l-4 6"/></svg>SEPAK<br>kick</button>
+        <button id="bCtx"><b>E</b><span id="ctxl"></span></button>
+      </div><button id="bKit" aria-label="Kitab">Kitab</button>
+      <div id="rot"></div>`);
   [banner, objective, prompt, dlg, toast, card, title, kitab, ending, touch].forEach(n => root.appendChild(n));
   const $ = s => document.querySelector(s);
-  // the old HUD/help strips from index.html stay, but move up so they do not collide with the dialogue
   document.getElementById('hud').style.display = 'none';
   const help = document.getElementById('help'); if (help) help.style.display = 'none';
 
@@ -89,7 +140,7 @@ export function createUI(cb) {
     h += `<div class="m">${L.ms}</div><div class="e">(${L.en})</div>`;
     if (L.choices) { h += '<div class="ch">' + L.choices.map((c, k) => `<button data-k="${k}" class="${k === D.choice ? 'on' : ''}">${k + 1}. ${c.ms}<br><small style="font:12px Segoe UI;color:#9ab">${c.en}</small></button>`).join('') + '</div><div class="go">1-3 / klik · choose</div>'; }
     else h += `<div class="go">[E] seterusnya ▼ (next)</div>`;
-    dlg.innerHTML = h; dlg.style.display = 'block';
+    dlg.innerHTML = h; dlg.style.display = 'block'; document.body.classList.add('indlg');
     dlg.querySelectorAll('button').forEach(b => b.onclick = () => choose(+b.dataset.k));
     if (D.onFx && L.fx && D.fxDone !== D.i) { D.fxDone = D.i; D.onFx(L.fx, L); }
   }
@@ -97,7 +148,7 @@ export function createUI(cb) {
     return new Promise(res => { D.active = true; D.lines = lines.map(l => ({ ...l })); D.i = 0; D.choice = 0; D.resolve = res; D.onFx = onFx; D.fxDone = -1; renderLine(); });
   }
   function skip() { if (!D.active) return; while (D.i < D.lines.length) { const L = D.lines[D.i]; if (D.onFx && L.fx && D.fxDone !== D.i) { D.fxDone = D.i; D.onFx(L.fx, L); } D.i++; } end(); }
-  function end() { D.active = false; dlg.style.display = 'none'; const r = D.resolve; D.resolve = null; if (r) r(); }
+  function end() { D.active = false; dlg.style.display = 'none'; document.body.classList.remove('indlg'); const r = D.resolve; D.resolve = null; if (r) r(); }
   function advance() {
     if (!D.active) return;
     const L = D.lines[D.i]; if (L.choices) return;
@@ -119,11 +170,16 @@ export function createUI(cb) {
     title.innerHTML = `<h1>HIKAYAT MELAKA</h1><div class="rule"></div><div class="sub">Melaka, 1450</div>
       <button id="bStart">${hasSave ? 'Teruskan (Continue)' : 'Ketik untuk mula (Start)'}</button>
       ${hasSave ? '<button id="bRestart">Mula semula (Restart)</button>' : ''}
+      <button id="bFull">Skrin penuh (Fullscreen)</button>
       <div class="hint">[E] / Ketik untuk mula (Press E / tap to start) · WASD gerak · SPACE jurus · J Kitab</div>`;
-    title.style.display = 'flex'; title.className = 'ms';
+    title.style.display = 'flex'; title.className = 'ms'; document.body.classList.add('intitle');
+    title.onpointerdown = e => { if (e.target === title || e.target.closest('h1,.sub,.hint,.rule')) cb.press('e'); };
+    const fb = $('#bFull'); const FS = document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen;
+    if (!FS) fb.style.display = 'none';
+    fb.onclick = async () => { try { await (FS.call(document.documentElement)); if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => { }); } catch (e) { /* not allowed here */ } };
     $('#bStart').onclick = () => h.start(); const r = $('#bRestart'); if (r) r.onclick = () => h.restart();
   }
-  function hideTitle() { title.style.display = 'none'; }
+  function hideTitle() { title.style.display = 'none'; document.body.classList.remove('intitle'); }
   const titleOpen = () => title.style.display !== 'none';
 
   // ---------- kitab ----------
@@ -161,7 +217,7 @@ export function createUI(cb) {
       <h2>Masa <span class="en">(Time)</span></h2><p>${mins} min ${secs} s</p>
       <h2 style="margin-top:60px">Tamat</h2><p class="en">The End</p>
       <div class="btns"><button id="eRestart">Mula semula (Restart)</button><button id="eSkip">Lihat ringkasan (Skip scroll)</button></div></div>`;
-    ending.style.display = 'flex'; ending.className = '';
+    ending.style.display = 'flex'; ending.className = ''; document.body.classList.add('inend');
     $('#eRestart').onclick = () => h.restart(); $('#eSkip').onclick = () => ending.classList.add('done');
     setTimeout(() => ending.classList.add('done'), 39000);
   }
@@ -174,11 +230,49 @@ export function createUI(cb) {
     if (cardT > 0 && (cardT -= dt) <= 0) { card.style.opacity = 0; setTimeout(() => { if (cardT <= 0) card.style.display = 'none'; }, 1200); }
   }
   const fadeEl = el('div', 'fade2'); root.appendChild(fadeEl);
-  touch.querySelector('#tE').onpointerdown = e => { e.stopPropagation(); cb.press('e'); };
-  touch.querySelector('#tA').onpointerdown = e => { e.stopPropagation(); cb.press(' '); };
-  touch.querySelector('#tK').onpointerdown = e => { e.stopPropagation(); cb.press('j'); };
+  /* touch handlers are wired below by initTouch() */
 
-  return { banner: setBanner, skip, setObjective, setPrompt, say, dialogue: say2, D, advance, choose, showCard, showTitle, hideTitle, titleOpen, toggleKitab, kitabOpen, kitabKey, showEnding, endingOpen, hideEnding, tick,
+  // ---------- touch controls ----------
+  const Tq = s => touch.querySelector(s);
+  const joyEl = Tq('#joy'), knob = Tq('#joy i'), zone = Tq('#joyzone');
+  const JR = 56;   // knob travel radius in px
+  let joyId = null, joyOx = 0, joyOy = 0;
+  const joyState = { x: 0, y: 0, mag: 0, run: false, active: false };
+  function showTouch() { document.body.classList.add('touch'); }
+  if (cb.mobile) showTouch();
+  addEventListener('pointerdown', e => { if (e.pointerType === 'touch' || e.pointerType === 'pen') showTouch(); }, { capture: true, passive: true });
+  zone.addEventListener('pointerdown', e => {
+    if (joyId !== null || e.clientX > innerWidth * .45) return;
+    joyId = e.pointerId; joyOx = e.clientX; joyOy = e.clientY; zone.setPointerCapture(e.pointerId);
+    joyEl.style.left = joyOx + 'px'; joyEl.style.top = joyOy + 'px'; joyEl.style.display = 'block'; joyState.active = true; e.preventDefault();
+  });
+  zone.addEventListener('pointermove', e => {
+    if (e.pointerId !== joyId) return;
+    let dx = e.clientX - joyOx, dy = e.clientY - joyOy; const d = Math.hypot(dx, dy), k = d > JR ? JR / d : 1;
+    knob.style.transform = `translate(${dx * k}px,${dy * k}px)`;
+    const m = Math.min(1, d / JR), dead = .12;
+    joyState.mag = m < dead ? 0 : (m - dead) / (1 - dead); joyState.x = d ? dx / d : 0; joyState.y = d ? dy / d : 0;
+    joyState.run = m > .92; joyEl.classList.toggle('run', joyState.run); e.preventDefault();
+  });
+  const joyEnd = e => { if (e.pointerId !== joyId) return; joyId = null; joyEl.style.display = 'none'; knob.style.transform = ''; joyState.x = joyState.y = joyState.mag = 0; joyState.run = joyState.active = false; };
+  zone.addEventListener('pointerup', joyEnd); zone.addEventListener('pointercancel', joyEnd); zone.addEventListener('lostpointercapture', joyEnd);
+  const bind = (id, fn) => { const b = Tq(id); b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); b.setPointerCapture(e.pointerId); b.classList.add('press'); fn(); }); const up = () => b.classList.remove('press'); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up); };
+  bind('#bTang', () => cb.attack(0)); bind('#bPuk', () => cb.attack(1)); bind('#bSep', () => cb.attack(2)); bind('#bCtx', () => cb.press('e'));
+  const kb = Tq('#bKit'); kb.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); cb.press('j'); });
+  let pulseK = -2; const moveBtns = [Tq('#bTang'), Tq('#bPuk'), Tq('#bSep')];
+  function pulseMove(k) { if (k === pulseK) return; pulseK = k; moveBtns.forEach((b, i) => b.classList.toggle('pulse', i === k)); }
+  const ctxB = Tq('#bCtx'), ctxL = Tq('#ctxl'); let ctxText = null;
+  function setContext(text) { if (text === ctxText) return; ctxText = text; ctxB.classList.toggle('on', !!text); ctxL.textContent = text || ''; }
+  // dialogue: tap anywhere on the box to advance
+  dlg.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; if (D.active) { e.preventDefault(); advance(); } });
+  // portrait hint (dismissible, never blocks play)
+  const rot = Tq('#rot'); let rotDismissed = false;
+  function checkRot() { const show = document.body.classList.contains('touch') && innerHeight > innerWidth && !rotDismissed; rot.style.display = show ? 'block' : 'none'; }
+  rot.innerHTML = 'Pusingkan telefon untuk pengalaman terbaik<br><span style="font-weight:400;color:#9ab">Rotate your phone for the best experience</span>';
+  rot.addEventListener('pointerdown', e => { e.stopPropagation(); rotDismissed = true; checkRot(); });
+  addEventListener('resize', checkRot); setInterval(checkRot, 1500); checkRot();
+
+  return { joy: joyState, pulseMove, setContext, banner: setBanner, skip, setObjective, setPrompt, say, dialogue: say2, D, advance, choose, showCard, showTitle, hideTitle, titleOpen, toggleKitab, kitabOpen, kitabKey, showEnding, endingOpen, hideEnding, tick,
     fade(v) { fadeEl.style.opacity = v; }, busy: () => D.active || kitabOpen() || titleOpen() || endingOpen(),
     setChoice(k) { D.choice = k; renderLine(); } };
 }

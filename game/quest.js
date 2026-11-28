@@ -1,14 +1,23 @@
 // Quest logic: what each interactable does, which exits are gated (gently), silat practice, thief chase, palace etiquette.
 import { S, has, give, take, addTo, flag, setStep, save } from './state.js';
-import { CONV, WORDS, AMBIENT, SECRETS, OBJECTIVES } from './data/dialogue.js';
+import { CONV, WORDS, AMBIENT, SECRETS, PHASES, MOVES as MOVE_DATA } from './data/dialogue.js';
+import { INTERIOR } from './world.js';
+import { MOBILE } from './env.js';
 
 const ITEM = { songket: 'songket', benang: 'benang emas (gold thread)', kotak: 'kotak cendana (sandalwood box)', attar: 'minyak wangi (attar)', lada: 'lada (pepper)', daun: 'daun Melaka (Melaka leaf)' };
-const MOVES = [
-  { ms: 'TANGKIS', en: 'block', hint: 'tekan SPACE', hintEn: 'press SPACE', kind: 0 },
-  { ms: 'PUKULAN', en: 'strike', hint: 'tahan W + SPACE', hintEn: 'hold W + SPACE', kind: 1 },
-  { ms: 'SEPAK', en: 'kick', hint: 'tahan A atau D + SPACE', hintEn: 'hold A or D + SPACE', kind: 2 }
-];
+const MOVES = MOVE_DATA;
 const GIFT = ['songket', 'benang', 'kotak', 'attar', 'daun'];
+
+// Where the guide points for each phase: an interactable id or a fixed [x, z] in an area. If it is in another area
+// the guide routes through exits. null = nothing to point at.
+const IX = INTERIOR.x, IZ = INTERIOR.z;
+export const TARGETS = {
+  enter_house: { area: 'house', pos: [IX, IZ + 2.5] }, talk_elder: { area: 'house', id: 'elder' }, practice: { area: 'house', pos: [IX, IZ + .1] },
+  chest: { area: 'house', id: 'chest' }, salam: { area: 'house', id: 'elder' }, to_port: { area: 'port', pos: [0, 8] },
+  cn: { area: 'port', id: 'cn' }, gu1: { area: 'port', id: 'gu' }, ar: { area: 'port', id: 'ar' }, gu2: { area: 'port', id: 'gu' }, thief: { area: 'port', id: 'thief' },
+  leave_port: { area: 'hill', pos: [-18, 12] }, fireflies: { area: 'hill', id: 'firefly' }, legend: { area: 'hill', id: 'storyteller' }, leaf: { area: 'hill', id: 'leaf' },
+  bendahara: { area: 'istana', id: 'bendahara' }, shoes: { area: 'istana', id: 'shoes' }, wait_call: null, sultan: { area: 'balairung', id: 'sultan' }, end: null
+};
 
 export function createQuest(ctx) {
   const { ui, hero, A, areas, P, face, go, keys, sfx } = ctx;
@@ -103,17 +112,44 @@ export function createQuest(ctx) {
     }
   }
 
+  // current phase = quest step refined by what has been done inside it
+  function phase() {
+    const st = S.step;
+    if (st >= 11) return 'end';
+    if (st === 0) return S.flags.entered ? 'talk_elder' : 'enter_house';
+    if (st === 1) return 'practice';
+    if (st === 2) return 'chest';
+    if (st === 3) return 'salam';
+    if (st === 4) return 'to_port';
+    if (st === 5) {
+      if (areas.port.thief.active) return 'thief';
+      if (!S.flags.cn_done) return 'cn';
+      if (!S.flags.gu_packet) return 'gu1';
+      if (!S.flags.ar_done) return 'ar';
+      if (!S.flags.gu_done) return 'gu2';
+      if (!S.flags.thief_done) return 'thief';
+      return 'leave_port';
+    }
+    if (st === 6) return 'leave_port';
+    if (st === 7) return !areas.hill.guide.done ? 'fireflies' : !S.flags.legend_done ? 'legend' : 'leaf';
+    if (st === 8) return 'bendahara';
+    if (st === 9) return S.flags.shoes ? 'wait_call' : 'shoes';
+    return 'sultan';
+  }
+  const objective = () => PHASES[phase()];
+
   function playLegend() { areas.hill.events.length = 0; ctx.say2('legend_play', () => { areas.hill.stopPlay(); flag('legend_done'); }); }
   ctx.say2 = (name, after) => say(name, after);
 
   // ---------------- silat attack ----------------
-  function attackKind() {
+  // keyboard mapping lives here only: SPACE = 0, W+SPACE = 1, A/D+SPACE = 2. Touch buttons pass the kind directly.
+  function keyKind() {
     if (keys.w || keys.arrowup) return 1;
     if (keys.a || keys.d || keys.arrowleft || keys.arrowright) return 2;
     return 0;
   }
-  function onAttack(areaId, onMat) {
-    const kind = attackKind();
+  const hintOf = m => (ctx.touch() ? m.touch : m.key);
+  function onAttack(areaId, onMat, kind = keyKind()) {
     if (!hero.attack(kind)) return false;
     sfx && sfx('swing');
     if (areaId === 'house' && practice.active && S.step === 1) {
@@ -122,7 +158,7 @@ export function createQuest(ctx) {
         practice.i++; S.practice = practice.i; save();
         if (practice.i >= 3) { practice.active = false; setTimeout(() => say('practice_done'), 650); }
         else toast('Bagus! Jurus seterusnya: ' + MOVES[practice.i].ms, 'Good! Next move: ' + MOVES[practice.i].en);
-      } else toast('Cuba lagi: ' + MOVES[practice.i].ms + ' — ' + MOVES[practice.i].hint, 'Try again: ' + MOVES[practice.i].en + ' — ' + MOVES[practice.i].hintEn);
+      } else { const h = hintOf(MOVES[practice.i]); toast('Cuba lagi: ' + MOVES[practice.i].ms + ' — ' + h.ms, 'Try again: ' + MOVES[practice.i].en + ' — ' + h.en); }
     }
     if (areaId === 'port' && areas.port.thief.active) {
       const t = areas.port.thief.pos; if (Math.hypot(P.x - t.x, P.z - t.z) < 2.8) setTimeout(catchThief, 220);
@@ -152,7 +188,7 @@ export function createQuest(ctx) {
     if (callT >= 0 && S.step === 9 && S.flags.shoes && !S.flags.called) { if (!busy) callT -= dt; if (callT < 0 && areaId === 'istana') say('bd_call'); }
     if (hallWarn > 0) hallWarn -= dt;
     // practice banner
-    if (practice.active && S.step === 1 && areaId === 'house' && !busy) { const m = MOVES[practice.i]; ui.banner(`Jurus ${practice.i + 1}/3: ${m.ms} — ${m.hint}`, `Move ${practice.i + 1}/3: ${m.en} — ${m.hintEn}`); } else ui.banner('');
+    if (practice.active && S.step === 1 && areaId === 'house' && !busy) { const m = MOVES[practice.i], h = hintOf(m); ui.banner(`Jurus ${practice.i + 1}/3: ${m.ms} — ${h.ms}`, `Move ${practice.i + 1}/3: ${m.en} — ${h.en}`); ui.pulseMove(m.kind); } else { ui.banner(''); ui.pulseMove(-1); }
     // palace etiquette: no running in the hall
     if (areaId === 'balairung' && keys.shift && hallWarn <= 0 && !busy) {
       hallWarn = 6; P.z += 1.3; toast('Bendahara: Perlahan, anak muda. Di balairung kita berjalan dengan tertib.', 'Slowly, young one. In the hall we walk with composure.'); addTo('customs', 'berjalan perlahan');
@@ -167,11 +203,12 @@ export function createQuest(ctx) {
   }
 
   function onEnter(areaId) {
+    if (areaId === 'house' && S.step === 0) flag('entered');
     if (areaId === 'port' && S.step === 4) setStep(5);
     if (areaId === 'hill') { if (S.step === 6) setStep(7); areas.hill.guide.reset(S.fireflies || 0); }
     practice.active = S.step === 1 && S.flags.__p !== 0 ? practice.active : practice.active;
   }
   function restore() { practice.active = S.step === 1; practice.i = S.practice || 0; if (S.items.length === 0 || has('kotak') === false) areas.port.thief.stop(); areas.hill.guide.reset(S.fireflies || 0); if (S.flags.shoes) areas.istana.shoes.visible = true; if (S.flags.shoes && !S.flags.called) callT = 2; }
 
-  return { interact, onAttack, gate, onGate, update, onEnter, restore, say, practice, finish };
+  return { interact, onAttack, gate, onGate, update, onEnter, restore, say, practice, finish, phase, objective, MOVES };
 }

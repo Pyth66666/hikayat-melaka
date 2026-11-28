@@ -17,7 +17,7 @@ const R = await p.evaluate(async () => {
   const dlgCount = () => g.ui.D.active;
   L('mode0', g.mode);
   // ---- start fresh ----
-  g.start(false); wait(30); L('area', g.area); L('step', S.step);
+  g.start(false); wait(30); L('start area (should be kampung)', g.area); L('objective', document.getElementById('objective').innerText.split(String.fromCharCode(10))[0]); g.goto('house','enter'); g.S.flags.entered = true; wait(10); L('step', S.step);
   // ---- Mission 1 ----
   at(I + 1.0, -2.2); g.press('e'); wait(2); await talk(); L('after elder intro step', S.step); L('practice active', g.quest.practice.active);
   // try leaving early through the doorway
