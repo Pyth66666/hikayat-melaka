@@ -7,7 +7,7 @@ const errs = []; p.on('pageerror', e => errs.push('PAGEERR ' + e.message)); p.on
 await p.goto('http://localhost:8124/index.html?scale=0.25'); await p.waitForFunction(() => window.__game, null, { timeout: 60000 });
 const log = [];
 const R = await p.evaluate(async () => {
-  const g = window.__game, S = g.S, I = 200, out = [];
+  window.__paused = true; const g = window.__game, S = g.S, I = 200, out = [];
   const L = (k, v) => out.push(k + ': ' + (typeof v === 'string' ? v : JSON.stringify(v)));
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const talk = async (n = 40) => { for (let i = 0; i < n && g.ui.D.active; i++) { const l = g.ui.D.lines[g.ui.D.i]; if (l && l.choices) { const right = l.choices.findIndex(c => c.fx && c.fx.right); g.press(String((right < 0 ? 0 : right) + 1)); } else g.press('e'); g.step(2); await sleep(0); } await sleep(0); g.step(70); };
@@ -37,13 +37,13 @@ const R = await p.evaluate(async () => {
   g.tp(0, 14.8); g.hold('s', 1); wait(30); g.hold('s', 0); wait(70); L('area after yard exit', g.area); L('step at port', S.step);
   // ---- Mission 2: port ----
   at(-10, 2.3); g.press('e'); wait(2); await talk(); L('cn gave benang', S.items.includes('benang'));
-  at(10, 2.3); g.press('e'); wait(2); await talk(); L('gu gave lada', S.items.includes('lada'));
-  at(0.4, -13.3); g.press('e'); wait(2); await talk(); L('ar gave attar', S.items.includes('attar'));
-  at(10, 2.3); g.press('e'); wait(2); await talk(); L('gu gave kotak (thief starts)', S.items.includes('kotak') || S.flags.gu_done);
+  at(10, 2.3); L('pre-gu1', { active: g.ui.D.active, step: S.step, near: g.areas.port.interactables.filter(i => { const x = i.pos ? i.pos.x : i.x, z = i.pos ? i.pos.z : i.z; return Math.hypot(g.P.x - x, g.P.z - z) < i.r; }).map(i => i.id), fadeBusy: g.mode }); g.press('e'); wait(2); L('post-gu1', { active: g.ui.D.active, line: g.ui.D.lines[0] && g.ui.D.lines[0].ms }); await talk(); L('gu gave lada', { items: [...S.items], flags: { ...S.flags } });
+  at(0.4, -13.3); g.press('e'); wait(2); await talk(); L('ar gave attar', { items: [...S.items], flags: { ...S.flags }, active: g.ui.D.active });
+  at(10, 2.3); L('pre-gu2', { active: g.ui.D.active, kit: g.ui.kitabOpen(), fade: g.A && 0, flags: { ...S.flags }, items: [...S.items], area: g.area, P: [g.P.x, g.P.z], pend: Object.keys(g.pressed) }); g.press('e'); wait(2); L('post-press', { active: g.ui.D.active, line: g.ui.D.lines[0] && g.ui.D.lines[0].ms }); await talk(); L('gu_done', !!S.flags.gu_done); await sleep(300); wait(5); await talk(); L('kotak snatched (not held)', !S.items.includes('kotak'));
   wait(20); L('thief active', g.areas.port.thief.active);
   // chase: follow the thief and use silat when close
   let caught = false; for (let i = 0; i < 1500 && !caught; i++) { const th = g.areas.port.thief; if (!th.active) { caught = true; break; } const d = Math.hypot(g.P.x - th.pos.x, g.P.z - th.pos.z); if (d > 2.2) { g.tp(th.pos.x - 1.4, th.pos.z - 1.4); } if (d < 2.8) { g.press(' '); wait(2); await sleep(400); } wait(2); }
-  wait(40); await talk(); L('thief caught', !g.areas.port.thief.active); L('has kotak again', S.items.includes('kotak')); wait(100); await talk(); L('step after port', S.step);
+  wait(40); await talk(); L('thief caught', !g.areas.port.thief.active && !!S.flags.thief_done); L('has kotak again', S.items.includes('kotak')); wait(100); await talk(); L('step after port', S.step);
   // early exit check for the hill is by quest step; now exit east
   g.tp(20.4, 5); g.hold('d', 1); wait(30); g.hold('d', 0); wait(70); L('area', g.area); L('step', S.step);
   // ---- Mission 3: hill ----
@@ -51,7 +51,7 @@ const R = await p.evaluate(async () => {
   for (let k = 0; k < 6; k++) { if (gd.done) break; g.tp(gd.pos.x, gd.pos.z); wait(6); }
   L('fireflies', S.fireflies); L('guide done', gd.done); await sleep(2200); wait(10); await talk(80); L('legend heard', S.legends); L('flag legend_done', !!S.flags.legend_done);
   at(0, -15.0); g.press('e'); wait(2); await talk(); L('has daun', S.items.includes('daun')); L('step', S.step);
-  g.tp(0, -18.4); g.hold('w', 1); wait(30); g.hold('w', 0); wait(70); L('area', g.area);
+  L('hill pos before exit', [g.P.x, g.P.z]); g.tp(3, -17.8); g.hold('w', 1); wait(30); g.hold('w', 0); L('hill pos after walk', [+g.P.x.toFixed(2), +g.P.z.toFixed(2)]); wait(70); L('area', g.area);
   // ---- Mission 4: istana ----
   // early hall attempt (before bendahara)
   g.tp(0, -3.0); g.hold('w', 1); wait(20); g.hold('w', 0); wait(10); await talk(); L('hall blocked before Bendahara', g.area);

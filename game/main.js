@@ -98,7 +98,8 @@ const nearest = () => {
   for (const it of cur.interactables || []) {
     if (it.live === false) continue;
     const ix = it.pos ? it.pos.x : it.get ? it.get().x : it.x, iz = it.pos ? it.pos.z : it.get ? it.get().z : it.z, d = Math.hypot(P.x - ix, P.z - iz);
-    if (d < it.r && d < bd) { bd = d; best = it; }
+    const score = d + (it.amb ? 100 : 0);   // quest characters and objects always win over wandering ambient NPCs
+    if (d < it.r && score < bd) { bd = score; best = it; }
   }
   return best;
 };
@@ -202,7 +203,7 @@ let last = performance.now(), fpsAcc = 0, fpsN = 0, fps = 60;
 const fpsEl = document.createElement('div'); fpsEl.style.cssText = 'position:fixed;left:6px;bottom:4px;font:11px monospace;color:#8a8;z-index:9;pointer-events:none'; document.body.appendChild(fpsEl);
 function loop(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
-  update(dt); camera(dt);
+  if (!window.__paused) { update(dt); camera(dt); }
   const ex = A.params.uExposureTarget ?? 1.3; A.params.uExposure.value += (ex - A.params.uExposure.value) * .08;
   A.render(scene, cam, t, fade);
   fpsAcc += dt; fpsN++; if (fpsAcc > .5) { fps = Math.round(fpsN / fpsAcc); fpsAcc = fpsN = 0; fpsEl.textContent = fps + ' fps'; }
