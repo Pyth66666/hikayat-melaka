@@ -61,8 +61,8 @@ export function pacer(h, pts, speed = 1.1, y = 0) {
 }
 
 // lanterns: one InstancedMesh for all flames + cheap emissive cages; a few real point lights
-export function lanterns(parent, pts, { color = 0xffa84a, lights = 3, intensity = 30, dist = 14 } = {}) {
-  const geo = new THREE.SphereGeometry(.16, 8, 6), m = basic(color), inst = new THREE.InstancedMesh(geo, m, pts.length), d = new THREE.Object3D();
+export function lanterns(parent, pts, { color = 0xffa84a, lights = 3, intensity = 16, dist = 10 } = {}) {
+  const geo = new THREE.SphereGeometry(.09, 8, 6), m = basic(color), inst = new THREE.InstancedMesh(geo, m, pts.length), d = new THREE.Object3D();
   pts.forEach((p, i) => { d.position.set(p[0], p[1], p[2]); d.scale.set(1, 1.35, 1); d.updateMatrix(); inst.setMatrixAt(i, d.matrix); });
   inst.frustumCulled = false; parent.add(inst);
   const Ls = [], step = Math.max(1, Math.floor(pts.length / lights));

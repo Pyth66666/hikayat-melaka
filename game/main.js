@@ -80,7 +80,13 @@ function enter(id, spawnName) {
   const sp = cur.spawns && (cur.spawns[spawnName] || Object.values(cur.spawns)[0]);
   if (sp) { P.set(sp.x, cur.groundY ? cur.groundY(sp.x, sp.z) : 0, sp.z); yaw = sp.yaw ?? 0; face.set(Math.sin(yaw), Math.cos(yaw)); }
   vel.set(0, 0); snapCam = true; S.area = id; save(); A.rescan();
-  if (!visited.has(id)) { visited.add(id); if (cur.title) ui.showCard(cur.title[0], cur.title[1]); }
+  if (!visited.has(id)) {
+    visited.add(id);
+    if (cur.title) ui.showCard(cur.title[0], cur.title[1], () => ui.setObjective(PHASES[quest.phase()], 4.0));
+    else ui.setObjective(PHASES[quest.phase()], 4.0);
+  } else {
+    ui.setObjective(PHASES[quest.phase()], 3.5);
+  }
   audio.setBed(id); quest.onEnter(id);
 }
 function goArea(id, spawn) { pending = { id, spawn }; fadeDir = 1; }
@@ -93,8 +99,8 @@ function startGame(cont) {
   const fromTitle = cam.position.clone();
   if (cont && areas[S.area]) enter(S.area, null); else enter('kampung', 'start');
   if (!cont || !areas[S.area]) { glide = { from: fromTitle, t: 0 }; }
-  lastPhase = quest.phase(); ui.setObjective(PHASES[lastPhase]); lastStep = S.step; audio.init(); audio.sfx('ui');
-  if (S.step === 0 && !S.flags.entered) setTimeout(() => ui.say(UITXT.waiting.ms, UITXT.waiting.en), 1500);
+  lastPhase = quest.phase(); lastStep = S.step; audio.init(); audio.sfx('ui');
+  // First frame has no toast and no objective: the area card queues the objective when it fades out
 }
 function restart() { resetState(); location.reload(); }
 function toTitle() {
@@ -133,10 +139,15 @@ function update(dt) {
     if (fade >= 1 && pending) { const p = pending; pending = null; enter(p.id, p.spawn); fadeDir = -1; }
     if (fade <= 0) { fade = 0; fadeDir = 0; ui.fade(0); }
   }
-  const ph = quest.phase(); if (ph !== lastPhase) { lastPhase = ph; ui.setObjective(PHASES[ph]); if (mode === 'play' && lastPhase0) sfx('get'); lastPhase0 = true; }
+  const ph = quest.phase();
+  if (ph !== lastPhase) { lastPhase = ph; ui.setObjective(PHASES[ph], 4.0); if (mode === 'play' && lastPhase0) sfx('get'); lastPhase0 = true; }
+  const inCombat = (ph === 'practice') || (ph === 'thief') || (cur && cur.id === 'port' && areas.port.thief.active);
+  document.body.classList.toggle('combat', inCombat);
   if (ui.endingOpen()) { clearPressed(); hero.update(dt, 0, t); cur.update(t, dt, P, cam.position); return; }
-  // Kitab (J / Tab / Esc)
-  if (pressed.j || pressed.tab || pressed.escape) { if (ui.kitabOpen() || ((pressed.j || pressed.tab) && !ui.D.active)) { ui.toggleKitab(); audio.sfx('ui'); } }
+  // Objective on demand (Q or Tab)
+  if (pressed.q || (pressed.tab && !keys.shift)) { ui.pingObjective(); audio.sfx('ui'); }
+  // Kitab (J / Esc)
+  if (pressed.j || pressed.escape) { if (ui.kitabOpen() || (pressed.j && !ui.D.active)) { ui.toggleKitab(); audio.sfx('ui'); } }
   if (ui.kitabOpen()) { pendingAttack = -1; if (pressed.arrowright) ui.kitabKey('arrowright'); if (pressed.arrowleft) ui.kitabKey('arrowleft'); clearPressed(); hero.update(dt, 0, t); cur.update(t, dt, P, cam.position); return; }
   // dialogue
   if (ui.D.active) {

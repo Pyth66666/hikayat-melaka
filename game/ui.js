@@ -7,8 +7,10 @@ const css = `
 .ms{font-family:'Palatino Linotype','Book Antiqua',Palatino,Georgia,serif;color:var(--gold)}
 #ui{position:fixed;inset:0;pointer-events:none;z-index:5}
 #ui>*{pointer-events:auto}
-#objective{position:absolute;right:0;top:0;max-width:min(46vw,420px);padding:8px 14px 8px 18px;background:#000d;border-bottom-left-radius:8px;text-align:right;font:600 14px/1.35 'Segoe UI',system-ui,sans-serif;color:#fc9;pointer-events:none}
-#objective small{display:block;color:#9ab;font-weight:400}
+#objective{position:absolute;right:14px;top:10px;padding:7px 14px;background:#000d;border:1px solid #b8862f66;border-radius:4px;font:600 13px 'Segoe UI',system-ui,sans-serif;color:#fce49e;pointer-events:auto;cursor:pointer;display:none;opacity:0;transition:opacity 0.35s ease;max-width:min(44vw,400px);text-align:right}
+#objective.on{display:block;opacity:1}
+#sub{position:absolute;left:50%;bottom:calc(24px + var(--sab,0px));transform:translateX(-50%);font:700 15px Georgia,serif;color:var(--gold);text-shadow:0 1px 4px #000;pointer-events:none;display:none;text-align:center;background:#140a04cc;padding:4px 14px;border-radius:4px;border:1px solid #b8862f66;opacity:0;transition:opacity 0.3s}
+#sub small{display:block;font:12px 'Segoe UI',sans-serif;color:#d9c9a3;font-weight:400}
 #prompt{position:absolute;left:50%;top:62%;transform:translateX(-50%);padding:6px 14px;background:#000c;border:1px solid var(--gold2);border-radius:6px;font:600 14px 'Segoe UI',system-ui,sans-serif;color:#fde;display:none;pointer-events:none;white-space:nowrap}
 #dlg2{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);width:min(640px,94vw);box-sizing:border-box;padding:14px 20px;background:linear-gradient(#2a1a0cf2,#1a0f06f2);border:2px solid var(--gold2);box-shadow:0 0 0 3px #000a,0 0 24px #e9c46a33;display:none}
 #dlg2 .who{font:700 13px 'Palatino Linotype',Georgia,serif;letter-spacing:.12em;text-transform:uppercase;color:var(--gold2);margin-bottom:4px}
@@ -22,9 +24,9 @@ const css = `
 #banner{position:absolute;left:50%;top:48px;transform:translateX(-50%);padding:8px 18px;background:linear-gradient(#2a1a0cf0,#1a0f06f0);border:1px solid var(--gold2);display:none;text-align:center;font:700 17px Georgia,serif;color:var(--gold);pointer-events:none;letter-spacing:.04em}
 #banner small{display:block;color:#b9a98a;font:13px 'Segoe UI',sans-serif;letter-spacing:0}
 #toast2{position:absolute;left:50%;bottom:calc(52px + var(--sab,0px));transform:translateX(-50%);max-width:min(620px,92vw);padding:8px 14px;background:#000d;border:1px solid #6b5420;color:#fde;font:600 14px/1.4 'Segoe UI',sans-serif;text-align:center;display:none;pointer-events:none}
-#card{position:absolute;left:0;right:0;top:14%;display:none;flex-direction:column;align-items:center;justify-content:flex-start;pointer-events:none;text-align:center;opacity:0;transition:opacity 1.1s}
-#card h2{margin:0;font:700 clamp(28px,5.5vw,56px) Georgia,'Palatino Linotype',serif;color:var(--gold);letter-spacing:.06em;text-shadow:0 0 18px #e9c46a77,0 2px 0 #000}
-#card p{margin:8px 0 0;font:italic clamp(15px,2.3vw,22px) Georgia,serif;color:#d9c9a3;text-shadow:0 2px 6px #000}
+#card{position:absolute;left:0;right:0;top:12%;display:none;flex-direction:column;align-items:center;justify-content:flex-start;pointer-events:none;text-align:center;opacity:0;transition:opacity 0.6s ease-in-out}
+#card h2{margin:0;font:700 clamp(20px,3.6vw,36px) Georgia,'Palatino Linotype',serif;color:var(--gold);letter-spacing:.08em;text-shadow:0 0 16px #e9c46a66,0 2px 4px #000}
+#card p{margin:4px 0 0;font:italic clamp(13px,1.8vw,18px) Georgia,serif;color:#d9c9a3;text-shadow:0 1px 3px #000}
 #title{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:radial-gradient(ellipse at center,#0000 25%,#000b 100%)}
 #title h1{margin:0;font:700 clamp(38px,9vw,96px) Georgia,'Palatino Linotype',serif;color:var(--gold);letter-spacing:.14em;text-shadow:0 0 24px #e9c46a88,0 0 60px #b8862f66,0 4px 0 #000}
 #title .sub{font:italic clamp(16px,3vw,30px) Georgia,serif;color:#e8d5a6;margin:6px 0 34px;text-shadow:0 2px 8px #000}
@@ -63,6 +65,8 @@ body.touch #touch{display:block}
 #joyzone{position:absolute;left:0;top:0;bottom:0;width:45%;pointer-events:auto;touch-action:none}
 #acts{position:absolute;right:calc(10px + var(--sar));bottom:calc(14px + var(--sab));width:230px;height:230px;pointer-events:none}
 #acts button{position:absolute;pointer-events:auto;touch-action:none;border-radius:50%;background:#140a04cc;border:2px solid var(--gold2);color:#f5e6c4;font:700 11px Georgia,serif;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;padding:0}
+#acts button.silat-btn{opacity:0;pointer-events:none;transform:scale(0.85);transition:opacity 0.25s ease,transform 0.25s ease}
+body.combat #acts button.silat-btn{opacity:1;pointer-events:auto;transform:scale(1)}
 #acts button svg{width:24px;height:24px;margin-bottom:2px;stroke:currentColor;fill:none;stroke-width:2}
 #acts button.press{background:#5a3a16;border-color:var(--gold)}
 #acts button.pulse{animation:pulse .9s infinite;border-color:#ffe08a;box-shadow:0 0 18px #ffd86a}
@@ -70,8 +74,8 @@ body.touch #touch{display:block}
 #bTang{width:68px;height:68px;right:150px;bottom:6px}
 #bPuk{width:68px;height:68px;right:122px;bottom:78px}
 #bSep{width:68px;height:68px;right:62px;bottom:128px}
-#bCtx{width:96px;height:96px;right:0;bottom:0;font-size:12px;border-color:var(--gold);opacity:.35}
-#bCtx.on{opacity:1;box-shadow:0 0 16px #e9c46a88}
+#bCtx{width:96px;height:96px;right:0;bottom:0;font-size:12px;border-color:var(--gold);opacity:0;pointer-events:none;transform:scale(0.9);transition:opacity 0.2s ease,transform 0.2s ease}
+#bCtx.on{opacity:1;pointer-events:auto;transform:scale(1);box-shadow:0 0 16px #e9c46a88}
 #bCtx b{font:700 22px Georgia,serif;margin-bottom:2px}
 #bKit{position:absolute;right:calc(8px + var(--sar));top:calc(64px + var(--sat));width:50px;height:50px;border-radius:50%;background:#140a04cc;border:2px solid var(--gold2);color:var(--gold);font:700 11px Georgia,serif;padding:0;pointer-events:auto;touch-action:none;display:none}
 body.touch #bKit{display:block}
@@ -113,9 +117,9 @@ export function createUI(cb) {
     card = el('div', 'card', '<h2></h2><p></p>'), title = el('div', 'title'), kitab = el('div', 'kitab'), ending = el('div', 'ending'),
     touch = el('div', 'touch', `<div id="joyzone"></div><div id="joy"><i></i></div>
       <div id="acts">
-        <button id="bTang" aria-label="Tangkis"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/></svg>TANGKIS<br>block</button>
-        <button id="bPuk" aria-label="Pukulan"><svg viewBox="0 0 24 24"><path d="M5 12h10M11 7l5 5-5 5M19 6v12"/></svg>PUKULAN<br>strike</button>
-        <button id="bSep" aria-label="Sepak"><svg viewBox="0 0 24 24"><path d="M6 20l5-8 3 2 5-7M14 14l-4 6"/></svg>SEPAK<br>kick</button>
+        <button id="bTang" class="silat-btn" aria-label="Tangkis"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/></svg>TANGKIS<br>block</button>
+        <button id="bPuk" class="silat-btn" aria-label="Pukulan"><svg viewBox="0 0 24 24"><path d="M5 12h10M11 7l5 5-5 5M19 6v12"/></svg>PUKULAN<br>strike</button>
+        <button id="bSep" class="silat-btn" aria-label="Sepak"><svg viewBox="0 0 24 24"><path d="M6 20l5-8 3 2 5-7M14 14l-4 6"/></svg>SEPAK<br>kick</button>
         <button id="bCtx"><b>E</b><span id="ctxl"></span></button>
       </div><button id="bKit" aria-label="Kitab">Kitab</button>
       <div id="rot"></div>`);
@@ -124,13 +128,37 @@ export function createUI(cb) {
   document.getElementById('hud').style.display = 'none';
   const help = document.getElementById('help'); if (help) help.style.display = 'none';
 
-  // ---------- objective ----------
-  function setObjective(o) { objective.innerHTML = o ? `${o.ms}<small>(${o.en})</small>` : ''; objective.style.display = o ? 'block' : 'none'; }
+  // ---------- objective (on-demand: Malay only, shows for 4s on change/ping) ----------
+  const subEl = root.querySelector('#sub');
+  let objTimer = 0, subTimer = 0;
+  function setObjective(o, dur = 4.0) {
+    if (!o) { objective.style.display = 'none'; objective.classList.remove('on'); return; }
+    objective.innerHTML = o.ms || '';
+    objective.style.display = 'block';
+    requestAnimationFrame(() => objective.classList.add('on'));
+    objTimer = dur;
+  }
+  function pingObjective() {
+    const o = cb.objective();
+    if (o) setObjective(o, 4.0);
+  }
+  objective.addEventListener('pointerdown', e => { e.stopPropagation(); pingObjective(); });
   function setPrompt(text) { prompt.textContent = text || ''; prompt.style.display = text ? 'block' : 'none'; }
   function setBanner(ms, en) { if (!ms) { banner.style.display = 'none'; return; } banner.innerHTML = `${ms}<small>(${en})</small>`; banner.style.display = 'block'; }
   let toastT = 0;
-  function say(ms, en) { toast.innerHTML = ms + (en ? `<br><span style="color:#9ab;font-weight:400">${en}</span>` : ''); toast.style.display = 'block'; toastT = 4.2; }
-
+  function say(ms, en) {
+    // Hide objective while toast shows so they never stack
+    objective.classList.remove('on'); objective.style.display = 'none'; objTimer = 0;
+    toast.innerHTML = ms + (en ? `<br><span style="color:#9ab;font-weight:400">${en}</span>` : '');
+    toast.style.display = 'block'; toastT = 3.6;
+  }
+  function saySub(ms, en, dur = 2.8) {
+    if (!subEl) return;
+    subEl.innerHTML = ms + (en ? `<small>(${en})</small>` : '');
+    subEl.style.display = 'block';
+    requestAnimationFrame(() => subEl.style.opacity = '1');
+    subTimer = dur;
+  }
   // ---------- dialogue ----------
   const D = { active: false, lines: [], i: 0, resolve: null, choice: 0, wait: false, onFx: null, fxDone: -1 };
   function renderLine() {
@@ -161,10 +189,14 @@ export function createUI(cb) {
     if (++D.i >= D.lines.length) end(); else renderLine();
   }
 
-  // ---------- area card / fade ----------
-  let cardT = 0;
-  function showCard(ms, en) { card.querySelector('h2').textContent = ms; card.querySelector('p').textContent = en; card.style.display = 'flex'; requestAnimationFrame(() => card.style.opacity = 1); cardT = 2.6; }
-
+  // ---------- area card (fades in/out over 2.5s, queues onDone so objective shows after) ----------
+  let cardT = 0, onCardDone = null;
+  function showCard(ms, en, onDone) {
+    card.querySelector('h2').textContent = ms; card.querySelector('p').textContent = en;
+    card.style.display = 'flex';
+    requestAnimationFrame(() => card.style.opacity = '1');
+    cardT = 2.5; onCardDone = onDone;
+  }
   // ---------- title ----------
   function showTitle(hasSave, h) {
     title.innerHTML = `<h1>HIKAYAT MELAKA</h1><div class="rule"></div><div class="sub">Melaka, 1450</div>
@@ -230,7 +262,24 @@ export function createUI(cb) {
   // ---------- per-frame ----------
   function tick(dt) {
     if (toastT > 0 && (toastT -= dt) <= 0) toast.style.display = 'none';
-    if (cardT > 0 && (cardT -= dt) <= 0) { card.style.opacity = 0; setTimeout(() => { if (cardT <= 0) card.style.display = 'none'; }, 1200); }
+    if (subTimer > 0) {
+      subTimer -= dt;
+      if (subTimer <= 0.4) subEl.style.opacity = '0';
+      if (subTimer <= 0) subEl.style.display = 'none';
+    }
+    if (objTimer > 0) {
+      objTimer -= dt;
+      if (objTimer <= 0.35) objective.classList.remove('on');
+      if (objTimer <= 0) objective.style.display = 'none';
+    }
+    if (cardT > 0) {
+      cardT -= dt;
+      if (cardT <= 0.6) card.style.opacity = '0';
+      if (cardT <= 0) {
+        card.style.display = 'none';
+        if (onCardDone) { const fn = onCardDone; onCardDone = null; fn(); }
+      }
+    }
   }
   const fadeEl = el('div', 'fade2'); root.appendChild(fadeEl);
   /* touch handlers are wired below by initTouch() */
@@ -275,7 +324,5 @@ export function createUI(cb) {
   rot.addEventListener('pointerdown', e => { e.stopPropagation(); rotDismissed = true; checkRot(); });
   addEventListener('resize', checkRot); setInterval(checkRot, 1500); checkRot();
 
-  return { joy: joyState, pulseMove, setContext, banner: setBanner, skip, setObjective, setPrompt, say, dialogue: say2, D, advance, choose, showCard, showTitle, hideTitle, titleOpen, toggleKitab, kitabOpen, kitabKey, showEnding, endingOpen, hideEnding, tick,
-    fade(v) { fadeEl.style.opacity = v; }, busy: () => D.active || kitabOpen() || titleOpen() || endingOpen(),
-    setChoice(k) { D.choice = k; renderLine(); } };
+  return { joy: joyState, pulseMove, setContext, banner: setBanner, saySub, pingObjective, skip, setObjective, setPrompt, say, dialogue: say2, D, advance, choose, showCard, showTitle, hideTitle, titleOpen, toggleKitab, kitabOpen, kitabKey, showEnding, endingOpen, hideEnding, tick, fade(v) { fadeEl.style.opacity = v; }, busy: () => D.active || kitabOpen() || titleOpen() || endingOpen(), setChoice(k) { D.choice = k; renderLine(); } };
 }

@@ -273,7 +273,7 @@ export function fireflies(N = 70) {
     uniforms: { uTime: { value: 0 } },
     vertexShader: `attribute float aS; uniform float uTime; varying float vA;
       void main(){ vec3 p=position; p.x+=sin(uTime*.5+aS)*1.3; p.y+=sin(uTime*.8+aS*2.)*.35; p.z+=cos(uTime*.4+aS)*1.3; vA=.35+.65*pow(.5+.5*sin(uTime*2.+aS*5.),3.);
-        vec4 mv=viewMatrix*vec4(p,1.); gl_PointSize=(70./-mv.z)*(.6+vA); gl_Position=projectionMatrix*mv; }`,
+        vec4 mv=viewMatrix*vec4(p,1.); gl_PointSize=(24./-mv.z)*(.6+vA); gl_Position=projectionMatrix*mv; }`,
     fragmentShader: `varying float vA; void main(){ float d=length(gl_PointCoord-.5); if(d>.5) discard; float f=(1.-d*2.); gl_FragColor=vec4(vec3(1.,.9,.35)*vA*2., clamp(f*f*vA*1.4,0.,1.)); }` });
   return new THREE.Points(g, m);
 }
@@ -352,13 +352,13 @@ export function buildWorld(scene) {
   moon.shadow.mapSize.set(MOBILE ? 1024 : 2048, MOBILE ? 1024 : 2048); const sc = moon.shadow.camera; sc.left = -24; sc.right = 24; sc.top = 24; sc.bottom = -24; sc.near = 1; sc.far = 80; moon.shadow.bias = -.0006;
   yard.add(moon, moon.target);
   const hemi = new THREE.HemisphereLight(0x2a3a70, 0x050c08, .16); yard.add(hemi);
-  const warm = [[0, 3.3, -9], [-2.5, 3.4, -10.4], [2.5, 3.4, -10.4], [0, 1.2, -11]].map(([x, y, z]) => { const L = new THREE.PointLight(0xff9a3c, 46, 18, 1.5); L.position.set(x, y, z); yard.add(L); return L; });
+  const warm = [[0, 3.3, -9], [-2.5, 3.4, -10.4], [2.5, 3.4, -10.4], [0, 1.2, -11]].map(([x, y, z]) => { const L = new THREE.PointLight(0xff9a3c, 20, 13, 1.5); L.position.set(x, y, z); yard.add(L); return L; });
   const flames = [];
   const lantern = (x, y, z, I) => { const g = new THREE.Group(); g.position.set(x, y, z);
     const cage = new THREE.Mesh(new THREE.CylinderGeometry(.11, .14, .34, 6), new THREE.MeshStandardMaterial({ color: 0x2a1a0e, roughness: .8 })); g.add(cage);
-    const fl = new THREE.Mesh(new THREE.SphereGeometry(.09, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffc46a })); fl.scale.y = 1.5; g.add(fl); flames.push(fl);
-    const L = new THREE.PointLight(0xff9a3c, I, 12, 1.6); L.position.y = .1; g.add(L); yard.add(g); warm.push(L); return L; };
-  lantern(-1.35, 3.0, -8.5, 40); lantern(1.35, 3.0, -8.5, 40); lantern(3.3, 1.9, -6.8, 22);
+    const fl = new THREE.Mesh(new THREE.SphereGeometry(.07, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffc46a })); fl.scale.y = 1.4; g.add(fl); flames.push(fl);
+    const L = new THREE.PointLight(0xff9a3c, I, 10, 1.5); L.position.y = .1; g.add(L); yard.add(g); warm.push(L); return L; };
+  lantern(-1.35, 3.0, -8.5, 16); lantern(1.35, 3.0, -8.5, 16); lantern(3.3, 1.9, -6.8, 10);
   const room = interior(); scene.add(room.G);
   const sceneRef = scene;
 
@@ -398,7 +398,7 @@ export function buildWorld(scene) {
     r.m.uniforms.uTime.value = t; r.m.uniforms.uC.value.copy(player); ff.material.uniforms.uTime.value = t;
     moon.target.position.set(player.x, 0, player.z); moon.position.set(player.x - 14, 26, player.z + 10);
     moon.intensity = inside ? 0.0 : .55; hemi.intensity = inside ? .22 : .16; r.l.visible = !inside; ff.visible = !inside;
-    warm.forEach((L, i) => { const base = i < 4 ? 46 : (i === 4 || i === 5 ? 34 : 18); L.intensity = (inside ? 0 : base) + Math.sin(t * 7 + i * 2.1) * 3; });
+    warm.forEach((L, i) => { const base = i < 4 ? 20 : (i === 4 || i === 5 ? 16 : 10); L.intensity = (inside ? 0 : base) + Math.sin(t * 7 + i * 2.1) * 2; });
     room.lamps.forEach((l, i) => { const f = Math.sin(t * 9 + i * 3) * .5 + Math.sin(t * 17 + i) * .3; l.L.intensity = 8 + f * 2; l.fl.scale.y = 1.6 + f * .3; });
     room.elder.position.y = Math.sin(t * 1.4) * .012;
   }

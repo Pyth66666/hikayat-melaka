@@ -6,3 +6,6 @@ frames/
 node_modules/
 shots/before_game/
 *.log
+# GamePix upload helper (contains signed upload links) and build zip
+upload_to_gamepix.py
+build.zip

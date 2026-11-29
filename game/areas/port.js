@@ -129,7 +129,7 @@ export function buildPort(scene) {
       { id: 'to_hill', test: P => P.x > 20.9 && P.z > 1.5 && P.z < 9, to: 'hill', spawn: 'port' }
     ],
     interactables: [
-      { id: 'cn', pos: T.cn.pos, r: 2.7, prompt: 'Bercakap (Talk)' }, { id: 'gu', pos: T.gu.pos, r: 2.7, prompt: 'Bercakap (Talk)' }, { id: 'ar', pos: T.ar.pos, r: 2.7, prompt: 'Bercakap (Talk)' },
+      { id: 'cn', pos: new THREE.Vector3(-10, 0, 2.0), r: 2.5, prompt: 'Bercakap (Talk)' }, { id: 'gu', pos: new THREE.Vector3(10, 0, 2.0), r: 2.5, prompt: 'Bercakap (Talk)' }, { id: 'ar', pos: T.ar.pos, r: 2.7, prompt: 'Bercakap (Talk)' },
       { id: 'thief', pos: thief.pos, r: 2.4, prompt: 'SPACE: Jurus!', get live() { return thief.active } },
       { id: 'fisher', pos: fisher.root.position, r: 2.2, prompt: 'Bercakap (Talk)', amb: 'fisher' },
       ...amb.map(a => ({ id: a.id, pos: a.p.pos, r: 2.1, prompt: 'Bercakap (Talk)', amb: a.amb }))

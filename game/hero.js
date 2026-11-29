@@ -36,8 +36,6 @@ export function createHero() {
   add(body, new THREE.CylinderGeometry(.22, .23, .17, 12), samping, 0, 2.1, 0);
   const peak = add(body, new THREE.ConeGeometry(.17, .34, 4), samping, -.05, 2.3, 0); peak.rotation.z = .25;
   add(body, new THREE.SphereGeometry(.035, 6, 6), std(0xffd24a, { metalness: .8, roughness: .3 }), -.12, 2.42, 0);
-  const halo = new THREE.Mesh(new THREE.TorusGeometry(.42, .028, 8, 36), new THREE.MeshBasicMaterial({ color: 0xfff6dd })); halo.position.y = 2.72; halo.rotation.x = Math.PI / 2; body.add(halo);
-  const haloLight = new THREE.PointLight(0xfff0cc, 22, 9, 1.6); haloLight.position.y = 2.9; body.add(haloLight);
   // keris at the waist (wavy blade, curved hilt)
   const keris = new THREE.Group(); keris.position.set(.26, 1.02, .22); keris.rotation.set(.2, .1, -.7); body.add(keris);
   add(keris, new THREE.ConeGeometry(.04, .55, 5), std(0xdfe6f2, { metalness: .9, roughness: .25 }), 0, .32, 0);
@@ -54,7 +52,7 @@ export function createHero() {
 
   let walk = 0, atk = 0, speed = 0, kind = 0, kneel = false;
   return {
-    root, halo, fx: [halo, beam, beamCore, arc],
+    root, fx: [beam, beamCore, arc],
     attack(k = 0) { if (atk <= 0) { atk = .5; kind = k; return true; } return false; },
     set kneeling(v) { kneel = v; },
     get kneeling() { return kneel; },
@@ -68,7 +66,6 @@ export function createHero() {
       armL.rotation.x = -sw * .6; armR.rotation.x = sw * .6;
       body.position.y = Math.abs(Math.cos(walk)) * .06 * speed + Math.sin(t * 2) * .01;
       body.rotation.z = Math.sin(walk) * .03 * speed;
-      halo.rotation.z = t * 1.2; halo.position.y = 2.72 + Math.sin(t * 2.4) * .03;
       if (atk > 0) { atk -= dt; const k = 1 - atk / .5;
         const e = Math.sin(k * 3.14);
         if (kind === 0) { armL.rotation.x = armR.rotation.x = -1.7 * e; armL.rotation.z = .35 * e; armR.rotation.z = -.35 * e; legL.rotation.x = .45 * e; legR.rotation.x = -.45 * e; body.position.y = -.12 * e; }          // tangkis: crossed block, low stance

@@ -161,7 +161,7 @@ export function createQuest(ctx) {
       } else { const h = hintOf(MOVES[practice.i]); toast('Cuba lagi: ' + MOVES[practice.i].ms + ' — ' + h.ms, 'Try again: ' + MOVES[practice.i].en + ' — ' + h.en); }
     }
     if (areaId === 'port' && areas.port.thief.active) {
-      const t = areas.port.thief.pos; if (Math.hypot(P.x - t.x, P.z - t.z) < 2.8) setTimeout(catchThief, 220);
+      const t = areas.port.thief.pos; if (Math.hypot(P.x - t.x, P.z - t.z) < 2.8) catchThief();
     }
     return true;
   }
